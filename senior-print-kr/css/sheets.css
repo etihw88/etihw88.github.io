@@ -372,7 +372,7 @@ body[data-paper="letter"] .sheet { --fit: .952; padding: 10mm 12mm 8mm; }
   display: flex; align-items: flex-end; gap: 8mm;
   margin-top: 4mm;
 }
-.color-foot.mood { margin-top: 5.5mm; }
+.color-foot.moodline { margin-top: 5.5mm; }
 .color-foot .cf { display: flex; align-items: flex-end; gap: 2.6mm; flex: 1; }
 .color-foot .cf.narrow { flex: 0 0 58mm; }
 .color-foot .lab {

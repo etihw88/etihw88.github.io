@@ -414,7 +414,7 @@
       '<span class="cf"><span class="lab">이름</span><span class="line"></span></span>' +
       '<span class="cf narrow"><span class="lab">날짜</span><span class="line"></span></span>' +
       '</div>' +
-      '<div class="color-foot mood">' +
+      '<div class="color-foot moodline">' +
       '<span class="cf"><span class="lab">오늘의 기분 한 줄</span><span class="line"></span></span>' +
       '</div>';
     var body = '<div class="color-art">' + c.svg + '</div>' +
