@@ -25,7 +25,7 @@
       : '<div class="name-line"><span>Name</span><span class="line"></span><span>Date</span><span class="line" style="width:1.05in"></span></div>';
     var page = o.page ? "<span>" + MPS.esc(o.page) + "</span>" : "";
     var mark = o.pro ? "" : '<span class="sh-watermark">Free sample</span>';
-    return '<footer class="sh-foot">' + left + '<div class="foot-right">' + page + "<span>memoryprint.studio</span>" + mark + "</div></footer>";
+    return '<footer class="sh-foot">' + left + '<div class="foot-right">' + page + "<span>etihw88.github.io/memoryprint-studio</span>" + mark + "</div></footer>";
   }
 
   function shell(o, body, cls) {
@@ -380,7 +380,7 @@
       '<p class="cv-sub">A 30-page starter pack of large-print word searches, gentle number puzzles, conversation cards, and caregiver sheets — made for memory care, assisted living, and families at home.</p>' +
       '<div class="cv-badges"><span class="cv-badge">30 pages</span><span class="cv-badge">US Letter &amp; A4</span><span class="cv-badge">18–27 pt letters</span><span class="cv-badge">Answer keys</span></div></div>' +
       '<div class="cv-art">' + ART + "</div>" +
-      '<div class="cv-foot"><div><strong>MemoryPrint Studio</strong>memoryprint.studio</div><div style="text-align:right">Starter Pack · Edition 1<br>' + MPS.esc(o.date || "") + "</div></div>";
+      '<div class="cv-foot"><div><strong>MemoryPrint Studio</strong>etihw88.github.io/memoryprint-studio</div><div style="text-align:right">Starter Pack · Edition 1<br>' + MPS.esc(o.date || "") + "</div></div>";
     return sheet(inner, "cover");
   };
 
@@ -518,14 +518,14 @@
       "<li>Words from a favourite song or hymn.</li>" +
       "<li>The street they lived on as a child.</li>" +
       "</ul></div></div>" +
-      "<p>Open <strong>memoryprint.studio</strong>, type the words, and print. Nothing you type is uploaded — the studio runs entirely in your browser.</p>" +
+      "<p>Open <strong>etihw88.github.io/memoryprint-studio</strong>, type the words, and print. Nothing you type is uploaded — the studio runs entirely in your browser.</p>" +
       "<h2>Your license</h2><ul>" +
       "<li>Print as often as you like for your own household, or for the residents and staff of one care community.</li>" +
       "<li>Please do not resell the file, post it publicly, or share it with another organization.</li>" +
       "<li>Activities are for enjoyment and connection — not medical advice or therapy.</li></ul>" +
       '<div style="margin-top:22pt;padding-top:12pt;border-top:.6pt solid #DDD6C7;text-align:center;color:#7A8581">' +
       '<div style="font-family:var(--display);font-size:15pt;color:#2C6A61;margin-bottom:5pt">❦</div>' +
-      '<p style="font-size:9.2pt;line-height:1.5;margin:0">Printed pages, warm company.<br>memoryprint.studio</p>' +
+      '<p style="font-size:9.2pt;line-height:1.5;margin:0">Printed pages, warm company.<br>etihw88.github.io/memoryprint-studio</p>' +
       '<p style="font-size:8.2pt;margin:8pt 0 0">MemoryPrint Studio · Edition 1 · ' + MPS.esc(o.date || "") + "</p></div></div>";
     return shell({
       tag: "Thank you", kicker: "One last page",

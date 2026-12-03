@@ -83,20 +83,20 @@
       return checksum(payload) === sum;
     },
 
-    /* For the shop owner: generate keys with tools/make-license.mjs instead. */
-    makeKey: function (seed) {
-      var rng = MPS.rng(seed || (Date.now() + Math.random()));
-      var payload = "";
-      for (var i = 0; i < 8; i++) payload += ALPHABET[Math.floor(rng() * ALPHABET.length)];
-      return MPS.license.format(payload + checksum(payload));
-    },
-
     get: function () {
       try { return JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) { return null; }
     },
 
-    set: function (key, name) {
-      var rec = { key: MPS.license.format(key), name: name || "", at: new Date().toISOString() };
+    /* verified=true marks a key that Gumroad confirmed online (the key itself
+       is not self-checking). It stays unlocked on this device after that. */
+    set: function (key, name, verified) {
+      var selfCheck = MPS.license.check(key);
+      var rec = {
+        key: selfCheck ? MPS.license.format(key) : String(key || "").toUpperCase().replace(/\s+/g, ""),
+        name: name || "",
+        at: new Date().toISOString()
+      };
+      if (!selfCheck) rec.verified = verified !== false;
       try { localStorage.setItem(STORE, JSON.stringify(rec)); } catch (e) {}
       return rec;
     },
@@ -107,13 +107,13 @@
 
     isPro: function () {
       var rec = MPS.license.get();
-      return !!(rec && MPS.license.check(rec.key));
+      return !!(rec && (MPS.license.check(rec.key) || rec.verified === true));
     }
   };
 
   /* Optional: verify a Gumroad license key instead, when a product id is set.
      Kept as a hook so the studio can move to server-side checks later. */
-  MPS.GUMROAD_PRODUCT_ID = "";
+  MPS.GUMROAD_PRODUCT_ID = "CH1DuJtaSVO6GpWoRtOBlw==";
   MPS.verifyWithGumroad = function (key) {
     if (!MPS.GUMROAD_PRODUCT_ID) return Promise.resolve(null);
     var body = new URLSearchParams();

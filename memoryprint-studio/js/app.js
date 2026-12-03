@@ -391,7 +391,7 @@
 
   function applyLicense() {
     var rec = MPS.license.get();
-    state.pro = !!rec && MPS.license.check(rec.key);
+    state.pro = MPS.license.isPro();
     state.license = rec;
     var chip = $("#licenseChip");
     chip.classList.toggle("is-pro", state.pro);
@@ -407,20 +407,44 @@
     renderSheets(false);
   }
 
-  function submitLicense() {
-    var raw = $("#licenseKey").value;
-    var name = $("#licenseName").value.trim();
+  function showLicenseError(msg) {
     var err = $("#licenseError");
-    if (!MPS.license.check(raw)) {
-      err.textContent = "That key doesn’t look right. Check for missing characters — keys look like MPS-XXXX-XXXX-XXXX.";
-      err.hidden = false;
-      return;
-    }
-    MPS.license.set(raw, name);
+    err.textContent = msg;
+    err.hidden = false;
+  }
+
+  function acceptLicense(raw, name, verified) {
+    MPS.license.set(raw, name, verified);
     closeLicense();
     applyLicense();
     renderControls();
     MPS.toast("Pro unlocked — every page now prints clean");
+  }
+
+  function submitLicense() {
+    var raw = $("#licenseKey").value;
+    var name = $("#licenseName").value.trim();
+    if (MPS.license.check(raw)) { acceptLicense(raw, name, true); return; }
+
+    /* A key bought on Gumroad: check it with Gumroad, then keep it on this device. */
+    var key = String(raw || "").trim();
+    if (MPS.GUMROAD_PRODUCT_ID && key.length >= 8) {
+      var btn = $("#licenseSubmit");
+      var label = btn.textContent;
+      $("#licenseError").hidden = true;
+      btn.disabled = true;
+      btn.textContent = "Checking your key…";
+      MPS.verifyWithGumroad(key).then(function (res) {
+        btn.disabled = false;
+        btn.textContent = label;
+        if (res && res.valid) { acceptLicense(key, name, true); return; }
+        if (res && res.message) { showLicenseError("Gumroad couldn’t confirm that key. Copy it exactly from your receipt email."); return; }
+        showLicenseError("Couldn’t reach the licence check. Check your connection and try again.");
+      });
+      return;
+    }
+
+    showLicenseError("That key doesn’t look right. Copy it exactly from your receipt email.");
   }
 
   function bindLicense() {
