@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>슬기로운 인지공방 — 어르신 큰 글씨 인지활동지</title>
+<meta name="description" content="주간보호센터·요양원·시니어 강사·가족 보호자를 위한 큰 글씨 인지활동지. 낱말찾기, 숫자 퍼즐, 회상 대화 카드, 케어 기록지를 바로 인쇄하세요.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/sheets.css">
+<link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="슬기로운 인지공방 처음으로">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="3.2" y="3.2" width="33.6" height="33.6" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M20 4.6v30.8M4.6 20h30.8" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/>
+      <circle cx="20" cy="20" r="4.2" fill="currentColor"/>
+      <circle cx="20" cy="20" r="7.6" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".8"/>
+    </svg>
+    <span class="brand-word">슬기로운 인지공방<span class="brand-studio">SENIOR&nbsp;PRINT&nbsp;STUDIO</span></span>
+  </a>
+
+  <div class="topbar-tools">
+    <div class="paper-switch" role="group" aria-label="용지 크기">
+      <button type="button" data-paper="a4" class="is-active">A4</button>
+      <button type="button" data-paper="letter">Letter</button>
+    </div>
+    <button type="button" class="btn btn-ghost license-chip" id="licenseChip">
+      <span class="dot"></span><span id="licenseChipText">체험판</span>
+    </button>
+    <button type="button" class="btn btn-primary" id="printTop">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="print-full">인쇄 · PDF 저장</span><span class="print-short">인쇄</span>
+    </button>
+  </div>
+</header>
+
+<div class="app-shell">
+  <aside class="panel" aria-label="활동지 설정">
+    <nav class="tabs" id="tabs" aria-label="활동 종류">
+      <button class="tab is-active" data-tool="wordsearch"><span class="tab-ico">가</span>낱말 찾기</button>
+      <button class="tab" data-tool="numbers"><span class="tab-ico">수</span>숫자 퍼즐</button>
+      <button class="tab" data-tool="cards"><span class="tab-ico">❞</span>대화 카드</button>
+      <button class="tab" data-tool="care"><span class="tab-ico">✓</span>케어 기록지</button>
+    </nav>
+    <div class="panel-scroll" id="controls"><!-- app.js가 채웁니다 --></div>
+    <div class="panel-foot">
+      <p class="privacy-line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>활동지는 이 기기 안에서만 만들어집니다. 입력한 내용은 어디에도 전송되지 않습니다.</p>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="stage-bar">
+      <div class="stage-meta">
+        <span class="stage-label" id="stageLabel">미리보기</span>
+        <span class="stage-sub" id="stageSub">A4 · 210 × 297 mm</span>
+      </div>
+      <div class="stage-tools">
+        <div class="zoom" role="group" aria-label="화면 확대">
+          <button type="button" id="zoomOut" aria-label="축소">−</button>
+          <span id="zoomLabel">100%</span>
+          <button type="button" id="zoomIn" aria-label="확대">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="stage-scroll" id="stageScroll">
+      <div class="sheets" id="sheets" aria-live="polite"><!-- sheets --></div>
+    </div>
+    <div class="stage-toast" id="toast" role="status"></div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="licenseModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="licenseTitle">
+    <button class="modal-x" id="licenseClose" aria-label="닫기">×</button>
+    <p class="eyebrow">슬기로운 인지공방</p>
+    <h2 id="licenseTitle">정식판으로 열기</h2>
+    <p class="modal-lede">라이선스 키 하나로 모든 테마와 난이도, 직접 낱말 입력, 카드 2분할, 주간 기록지가 열리며, 인쇄물에서 ‘체험판’ 표시가 사라집니다.</p>
+    <ul class="pro-list">
+      <li>난이도 3단계 — 편안한 7×7 · 기본 9×9 · 도전 11×11</li>
+      <li>테마 10종 + 우리 기관 낱말 직접 입력</li>
+      <li>낱말찾기·숫자 퍼즐 자동 정답지</li>
+      <li>회상 대화 카드 8덱, 4분할·2분할 절취선 인쇄</li>
+      <li>하루 기록지·주간 케어표</li>
+      <li>체험판 워터마크 없는 깨끗한 인쇄</li>
+    </ul>
+
+    <div id="licenseForm">
+      <label class="field">
+        <span class="field-label">라이선스 키</span>
+        <input id="licenseKey" type="text" placeholder="EDU-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field">
+        <span class="field-label">사용처 <em>선택</em></span>
+        <input id="licenseName" type="text" placeholder="예: 원주 행복주간보호센터">
+      </label>
+      <p class="modal-error" id="licenseError" hidden></p>
+      <button class="btn btn-primary btn-block" id="licenseSubmit">정식판 열기</button>
+      <p class="modal-small">키는 이 브라우저에서 확인되고 이 기기에만 저장됩니다. 기관 라이선스 문의는 슬기로운 시니어 에듀라이프(<span class="mono">senioredulife.com</span>)로 주세요.</p>
+    </div>
+
+    <div id="licenseDone" hidden>
+      <div class="license-ok">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 12.2l2.4 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><strong>정식판이 열렸습니다</strong><span id="licenseDoneName">이 기기에 등록됨</span></div>
+      </div>
+      <p class="modal-small">이제 모든 활동지가 ‘체험판’ 표시 없이 인쇄됩니다. 기기를 바꾸면 키를 다시 입력해 주세요.</p>
+      <button class="btn btn-ghost btn-block" id="licenseRemove">이 기기에서 라이선스 해제</button>
+    </div>
+  </div>
+</div>
+
+<footer class="site-foot">
+  <span>슬기로운 인지공방 · 발행 슬기로운 시니어 에듀라이프 · 감수 슬기로운 시니어교육협회</span>
+  <span class="foot-links">
+    <a href="https://senioredulife.com" target="_blank" rel="noopener">자체몰 senioredulife.com</a>
+    <span>활동지는 즐거움과 대화를 위한 것입니다. 의학적 진단이나 치료가 아닙니다.</span>
+  </span>
+</footer>
+
+<script src="js/util.js"></script>
+<script src="js/words.js"></script>
+<script src="js/wordsearch.js"></script>
+<script src="js/numbers.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/care.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/license.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

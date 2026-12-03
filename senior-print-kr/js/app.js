@@ -1,0 +1,582 @@
+/* 슬기로운 인지공방 — 화면 조작 */
+(function () {
+  var SP = window.SP;
+  var $ = SP.$;
+
+  var state = {
+    tool: "wordsearch",
+    paper: "a4",
+    pro: false,
+    license: null,
+    zoom: null,
+    ws: { theme: "market", level: "gentle", title: "", custom: false, words: "", showKey: false, seed: null, data: null, error: "" },
+    num: { kind: "sequence", mode: "ten", level: "gentle", showKey: false, seed: null, data: null },
+    cards: { theme: "childhood", layout: "four", seed: null, data: null },
+    care: { kind: "daily", data: SP.blankCare() }
+  };
+
+  /* ---------------- 저장 · 상태 ---------------- */
+  function save() {
+    try {
+      localStorage.setItem("seniorprint.prefs", JSON.stringify({ tool: state.tool, paper: state.paper }));
+    } catch (e) {}
+  }
+  function loadPrefs() {
+    try {
+      var p = JSON.parse(localStorage.getItem("seniorprint.prefs") || "{}");
+      if (p.tool) state.tool = p.tool;
+      if (p.paper) state.paper = p.paper;
+    } catch (e) {}
+  }
+
+  function isPro() { return state.pro; }
+  function requirePro(ev) {
+    if (isPro()) return true;
+    if (ev) ev.preventDefault();
+    openLicense();
+    return false;
+  }
+
+  /* ---------------- 낱말찾기 만들기 ---------------- */
+  function buildWordSearch() {
+    var levelKey = state.ws.level;
+    if (!isPro() && levelKey === "challenge") levelKey = "gentle";
+    var lv = SP.LEVELS[levelKey];
+    var theme = SP.THEMES[state.ws.theme] || SP.THEMES.market;
+    var words = theme.words.slice();
+    var customError = "";
+
+    if (state.ws.custom) {
+      var parsed = SP.parseWords(state.ws.words, lv.size);
+      if (parsed.ok.length >= 4) {
+        words = parsed.ok;
+      } else {
+        customError = parsed.bad.length
+          ? "쓸 수 없는 낱말: " + parsed.bad.slice(0, 3).join(", ")
+          : "낱말을 4개 이상 적어 주세요.";
+      }
+    }
+    state.ws.error = customError;
+
+    var base = state.ws.seed || SP.newSeed();
+    state.ws.seed = base;
+    var count = Math.min(lv.count, words.length);
+    var p = null;
+
+    for (var reduce = 0; reduce < 3 && !p; reduce++) {
+      var tryCount = Math.max(4, count - reduce * 2);
+      for (var t = 0; t < 40 && !p; t++) {
+        var cand = SP.buildWordSearch({
+          size: lv.size, count: tryCount, dirs: lv.dirs, words: words,
+          seed: base + "-" + t + "-" + reduce, level: levelKey, theme: state.ws.theme
+        });
+        if (cand.placements.length === cand.words.length && SP.verifyWordSearch(cand).length === 0) p = cand;
+      }
+    }
+
+    if (!p) {
+      SP.toast("활동지를 만들지 못했습니다. 다시 만들어 주세요.");
+      return state.ws.data;
+    }
+
+    p.levelKey = levelKey;
+    p.gridMm = lv.gridMm;
+    p.cellPt = lv.cellPt;
+    p.dirNote = lv.dirNote;
+    p.seed = base;
+    p.themeLabel = state.ws.custom ? "우리 기관 낱말" : theme.label;
+    p.kicker = state.ws.custom ? "직접 넣은 낱말" : "낱말찾기";
+    p.title = state.ws.title || (state.ws.custom ? "우리 기관 낱말찾기" : theme.label + " 낱말찾기");
+    state.ws.data = p;
+    return p;
+  }
+
+  /* ---------------- 숫자 퍼즐 만들기 ---------------- */
+  function buildNumbers() {
+    var level = state.num.level;
+    if (!isPro() && level === "standard") level = "gentle";
+    var seed = state.num.seed || SP.newSeed();
+    state.num.seed = seed;
+    var d;
+    if (state.num.kind === "sequence") d = SP.buildSequence({ seed: seed, level: level });
+    else if (state.num.kind === "hundred") d = SP.buildHundred({ seed: seed, level: level });
+    else if (state.num.kind === "pattern") d = SP.buildPattern({ seed: seed, level: level });
+    else d = SP.buildMatch({ seed: seed, level: level, mode: state.num.mode });
+    d.seed = seed;
+    state.num.data = d;
+    return d;
+  }
+
+  /* ---------------- 대화 카드 만들기 ---------------- */
+  function buildCards() {
+    var seed = state.cards.seed || SP.newSeed();
+    state.cards.seed = seed;
+    var d = SP.buildCards({
+      seed: seed,
+      theme: state.cards.theme,
+      count: state.cards.layout === "four" ? 4 : 2
+    });
+    d.seed = seed;
+    state.cards.data = d;
+    return d;
+  }
+
+  /* ---------------- 미리보기 ---------------- */
+  function pageOpts() { return { pro: isPro() }; }
+
+  function sheetsForTool() {
+    var o = pageOpts();
+    if (state.tool === "wordsearch") {
+      var p = state.ws.data;
+      if (!p) return [];
+      var out = [SP.renderWordSearch(p, o)];
+      if (state.ws.showKey) out.push(SP.renderWordSearchKey(p, o));
+      return out;
+    }
+    if (state.tool === "numbers") {
+      var d = state.num.data;
+      if (!d) return [];
+      var fns = {
+        sequence: [SP.renderSequence, SP.renderSequenceKey],
+        hundred: [SP.renderHundred, SP.renderHundredKey],
+        pattern: [SP.renderPattern, SP.renderPatternKey],
+        match: [SP.renderMatch, SP.renderMatchKey]
+      }[state.num.kind];
+      var out2 = [fns[0](d, o)];
+      if (state.num.showKey) out2.push(fns[1](d, o));
+      return out2;
+    }
+    if (state.tool === "cards") {
+      var c = state.cards.data;
+      if (!c) return [];
+      return [SP.renderCards(c, o)];
+    }
+    var careData = state.care.data;
+    return [state.care.kind === "weekly" ? SP.renderCareWeekly(careData, o) : SP.renderCareDaily(careData, o)];
+  }
+
+  function renderSheets(animate) {
+    var host = $("#sheets");
+    host.innerHTML = sheetsForTool().join("");
+    if (animate !== false) {
+      host.classList.remove("anim");
+      void host.offsetWidth;
+      host.classList.add("anim");
+    }
+    var count = host.children.length;
+    $("#stageLabel").textContent = count > 1 ? count + "장 준비됨" : "1장 준비됨";
+    $("#stageSub").textContent =
+      (state.paper === "a4" ? "A4 · 210 × 297 mm" : "Letter · 8.5 × 11 in") +
+      " · " + (isPro() ? "정식판" : "체험판");
+  }
+
+  /* ---------------- 설정 화면 ---------------- */
+  function seg(items, active, name) {
+    return '<div class="seg" data-seg="' + name + '">' + items.map(function (it) {
+      var locked = it.locked && !isPro();
+      return '<button type="button" data-value="' + it.value + '" class="' + (it.value === active ? "is-active" : "") + '"' +
+        (locked ? ' data-locked="1"' : "") + ">" + it.label + (it.sub ? "<small>" + it.sub + "</small>" : "") + "</button>";
+    }).join("") + "</div>";
+  }
+
+  function controlsWordSearch() {
+    var theme = SP.THEMES[state.ws.theme] || SP.THEMES.market;
+    var chips = theme.words.slice(0, 8).map(function (w) { return '<span class="chip chip-preview">' + SP.esc(w) + "</span>"; }).join("");
+    return "" +
+      '<div class="group"><p class="group-label">테마 <span class="hint">' + SP.themeList.length + "가지</span></p>" +
+      '<label class="field"><select id="wsTheme">' + SP.themeList.map(function (t) {
+        return '<option value="' + t.key + '"' + (t.key === state.ws.theme ? " selected" : "") + ">" + SP.esc(t.label) + " — " + SP.esc(t.note) + "</option>";
+      }).join("") + "</select></label>" +
+      (state.ws.custom ? "" : '<div class="chips" style="margin-top:2px">' + chips + '<span class="chip chip-preview">+' + Math.max(0, theme.words.length - 8) + "</span></div>") +
+      "</div>" +
+
+      '<div class="group"><p class="group-label">난이도 <span class="hint">격자 크기</span></p>' +
+      seg([
+        { value: "gentle", label: "편안한", sub: "7 × 7 · 6낱말" },
+        { value: "standard", label: "기본", sub: "9 × 9 · 10낱말" },
+        { value: "challenge", label: "도전", sub: "11 × 11 · 12낱말", locked: true }
+      ], state.ws.level, "wsLevel") + "</div>" +
+
+      '<div class="group"><label class="field"><span class="field-label">활동지 제목</span>' +
+      '<input type="text" id="wsTitle" value="' + SP.esc(state.ws.title) + '" placeholder="' + SP.esc(theme.label + " 낱말찾기") + '"></label>' +
+      '<label class="check ' + (isPro() ? "" : "is-locked") + '"><input type="checkbox" id="wsCustom"' + (state.ws.custom ? " checked" : "") + ">직접 낱말 넣기" + (isPro() ? "" : " · 정식판") + "</label>" +
+      '<div id="wsCustomWrap" ' + (state.ws.custom ? "" : "hidden") + ">" +
+      '<label class="field"><textarea id="wsWords" placeholder="한 줄에 낱말 하나, 4개 이상&#10;예) 우리 동네, 나들이, 손주 이름">' + SP.esc(state.ws.words) + "</textarea></label>" +
+      '<p class="field-error" id="wsError"' + (state.ws.error ? "" : " hidden") + ">" + SP.esc(state.ws.error) + "</p></div></div>" +
+
+      '<div class="action-row"><button type="button" class="btn btn-primary btn-generate" id="wsNew">' + SP.icon("spark") + "새 문제 만들기</button>" +
+      '<button type="button" class="btn btn-icon" id="wsAgain" title="같은 설정으로 다른 문제">' + SP.icon("refresh") + "</button></div>" +
+      '<button type="button" class="answer-toggle ' + (state.ws.showKey ? "is-on" : "") + '" id="wsKey">정답지 함께 인쇄<span class="switch"></span></button>' +
+      '<p class="inline-note">' + SP.icon("info") + "모든 낱말은 한 글자씩 대조해 확인합니다. 낱말은 거꾸로 놓지 않습니다.</p>";
+  }
+
+  function controlsNumbers() {
+    var kinds = [
+      { value: "sequence", label: "건너뛰기 세기", sub: "2·3·5·10씩" },
+      { value: "hundred", label: "100칸 채우기", sub: "빈칸 찾기" },
+      { value: "pattern", label: "규칙 찾기", sub: "다음은 무엇" },
+      { value: "match", label: "짝 맞추기", sub: "10·100·뺄셈" }
+    ];
+    return "" +
+      '<div class="group"><p class="group-label">문제 종류</p>' +
+      '<div class="seg" data-seg="numKind" style="grid-template-columns:1fr 1fr;grid-auto-flow:row">' + kinds.map(function (k) {
+        return '<button type="button" data-value="' + k.value + '" class="' + (state.num.kind === k.value ? "is-active" : "") + '">' + k.label + "<small>" + k.sub + "</small></button>";
+      }).join("") + "</div></div>" +
+      '<div class="group"><p class="group-label">단계 <span class="hint">수 범위</span></p>' +
+      seg([
+        { value: "gentle", label: "쉽게", sub: "100 이내" },
+        { value: "standard", label: "보통", sub: "조금 더", locked: true }
+      ], state.num.level, "numLevel") + "</div>" +
+      (state.num.kind === "match" ? '<div class="group"><p class="group-label">짝의 기준</p><label class="field"><select id="numMode">' +
+        Object.keys(SP.MATCH_MODES).map(function (k) {
+          var m = SP.MATCH_MODES[k];
+          return '<option value="' + k + '"' + (k === state.num.mode ? " selected" : "") + ">" + m.label + " — " + m.note + "</option>";
+        }).join("") + "</select></label></div>" : "") +
+      '<div class="action-row"><button type="button" class="btn btn-primary btn-generate" id="numNew">' + SP.icon("spark") + "새 활동지</button>" +
+      '<button type="button" class="btn btn-icon" id="numAgain" title="다른 문제">' + SP.icon("refresh") + "</button></div>" +
+      '<button type="button" class="answer-toggle ' + (state.num.showKey ? "is-on" : "") + '" id="numKey">정답지 함께 인쇄<span class="switch"></span></button>' +
+      '<p class="inline-note">' + SP.icon("info") + "수를 세는 일은 대화의 실마리가 됩니다. 틀린 답은 고치지 않아도 괜찮습니다.</p>";
+  }
+
+  function controlsCards() {
+    return "" +
+      '<div class="group"><p class="group-label">카드 묶음 <span class="hint">8가지</span></p><label class="field"><select id="cardTheme">' +
+      SP.cardThemeList.map(function (t) {
+        return '<option value="' + t.key + '"' + (t.key === state.cards.theme ? " selected" : "") + ">" + SP.esc(t.label) + " — " + SP.esc(t.note) + "</option>";
+      }).join("") +
+      '<option value="mix"' + (state.cards.theme === "mix" ? " selected" : "") + ">섞어서 — 여러 덱에서 고르기</option></select></label></div>" +
+      '<div class="group"><p class="group-label">한 장에 몇 장</p>' +
+      seg([
+        { value: "four", label: "4장", sub: "잘라 쓰기" },
+        { value: "two", label: "2장", sub: "아주 크게", locked: true }
+      ], state.cards.layout, "cardLayout") + "</div>" +
+      '<div class="action-row"><button type="button" class="btn btn-primary btn-generate" id="cardNew">' + SP.icon("spark") + "새 카드</button>" +
+      '<button type="button" class="btn btn-icon" id="cardAgain" title="다른 카드">' + SP.icon("refresh") + "</button></div>" +
+      '<p class="inline-note">' + SP.icon("info") + "정답이 없는 질문입니다. 절취선은 인쇄물에 함께 들어갑니다.</p>";
+  }
+
+  function controlsCare() {
+    var d = state.care.data;
+    var meds = d.meds.map(function (m, i) {
+      return '<div class="med-row" data-med="' + i + '">' +
+        '<input type="text" data-med-field="name" value="' + SP.esc(m.name) + '" placeholder="약 이름">' +
+        '<input type="text" data-med-field="dose" value="' + SP.esc(m.dose) + '" placeholder="용량">' +
+        '<button type="button" class="med-del" data-del="' + i + '" aria-label="이 약 지우기">×</button></div>';
+    }).join("");
+    return "" +
+      '<div class="group"><p class="group-label">기록지 종류</p>' +
+      seg([
+        { value: "daily", label: "하루 기록지", sub: "한 장" },
+        { value: "weekly", label: "주간 케어표", sub: "일주일", locked: true }
+      ], state.care.kind, "careKind") + "</div>" +
+      '<div class="group"><p class="group-label">기본 정보 <span class="hint">인쇄물에 그대로</span></p>' +
+      '<label class="field"><span class="field-label">어르신 성함</span><input type="text" id="careName" value="' + SP.esc(d.name) + '" placeholder="예: 김순이"></label>' +
+      '<label class="field"><span class="field-label">날짜</span><input type="date" id="careDate" value="' + SP.esc(d.date) + '"></label>' +
+      '<label class="field"><span class="field-label">보호자 · 담당자</span><input type="text" id="careGiver" value="' + SP.esc(d.caregiver) + '" placeholder="예: 이정희 요양보호사"></label>' +
+      '<label class="field"><span class="field-label">기관 · 가정 <em>선택</em></span><input type="text" id="careOrg" value="' + SP.esc(d.org) + '" placeholder="예: 원주 행복주간보호센터"></label></div>' +
+      '<div class="group"><p class="group-label">복약 <span class="hint">최대 6가지</span></p>' +
+      '<div id="medList">' + meds + "</div>" +
+      '<button type="button" class="add-line" id="medAdd">+ 약 추가</button></div>' +
+      '<p class="inline-note">' + SP.icon("info") + "이름과 약 이름은 이 기기에 저장되지 않습니다. 창을 닫으면 사라집니다.</p>";
+  }
+
+  function renderControls() {
+    var host = $("#controls");
+    host.innerHTML = state.tool === "wordsearch" ? controlsWordSearch()
+      : state.tool === "numbers" ? controlsNumbers()
+      : state.tool === "cards" ? controlsCards()
+      : controlsCare();
+    bindControls();
+  }
+
+  /* ---------------- 동작 ---------------- */
+  function setTool(tool) {
+    state.tool = tool;
+    save();
+    SP.$$("#tabs .tab").forEach(function (b) { b.classList.toggle("is-active", b.dataset.tool === tool); });
+    renderControls();
+    if (tool === "wordsearch" && !state.ws.data) buildWordSearch();
+    if (tool === "numbers" && !state.num.data) buildNumbers();
+    if (tool === "cards" && !state.cards.data) buildCards();
+    renderSheets();
+  }
+
+  function regenWordSearch() {
+    state.ws.seed = SP.newSeed();
+    var p = buildWordSearch();
+    if (p) SP.toast("새 문제 · " + p.size + " × " + p.size + " · 낱말 " + p.placements.length + "개");
+    renderControls();
+    renderSheets();
+  }
+
+  function regenNumbers() {
+    state.num.seed = SP.newSeed();
+    buildNumbers();
+    SP.toast("새 활동지를 만들었습니다");
+    renderSheets();
+  }
+
+  function regenCards() {
+    state.cards.seed = SP.newSeed();
+    buildCards();
+    SP.toast("새 카드를 골랐습니다");
+    renderSheets();
+  }
+
+  function bindControls() {
+    SP.$$("#controls .seg").forEach(function (el) {
+      el.addEventListener("click", function (ev) {
+        var b = ev.target.closest("button");
+        if (!b) return;
+        if (b.dataset.locked) { openLicense(); return; }
+        var name = el.dataset.seg, val = b.dataset.value;
+        if (name === "wsLevel") {
+          state.ws.level = val; state.ws.seed = SP.newSeed();
+          buildWordSearch(); renderControls(); renderSheets();
+        }
+        if (name === "numKind") {
+          state.num.kind = val; state.num.seed = SP.newSeed();
+          buildNumbers(); renderControls(); renderSheets();
+        }
+        if (name === "numLevel") {
+          state.num.level = val; state.num.seed = SP.newSeed();
+          buildNumbers(); renderControls(); renderSheets();
+        }
+        if (name === "cardLayout") {
+          state.cards.layout = val; state.cards.seed = SP.newSeed();
+          buildCards(); renderControls(); renderSheets();
+        }
+        if (name === "careKind") {
+          state.care.kind = val; renderControls(); renderSheets();
+        }
+      });
+    });
+
+    var wsTheme = $("#wsTheme");
+    if (wsTheme) wsTheme.addEventListener("change", function () {
+      state.ws.theme = wsTheme.value;
+      state.ws.custom = false;
+      state.ws.seed = SP.newSeed();
+      buildWordSearch(); renderControls(); renderSheets();
+    });
+
+    var wsTitle = $("#wsTitle");
+    if (wsTitle) wsTitle.addEventListener("input", SP.debounce(function () {
+      state.ws.title = wsTitle.value.trim();
+      if (state.ws.data) {
+        var theme = SP.THEMES[state.ws.theme] || SP.THEMES.market;
+        state.ws.data.title = state.ws.title || (state.ws.custom ? "우리 기관 낱말찾기" : theme.label + " 낱말찾기");
+      }
+      renderSheets(false);
+    }, 200));
+
+    var wsCustom = $("#wsCustom");
+    if (wsCustom) wsCustom.addEventListener("change", function () {
+      if (wsCustom.checked && !requirePro()) { wsCustom.checked = false; return; }
+      state.ws.custom = wsCustom.checked;
+      if (!$("#wsCustomWrap")) return;
+      $("#wsCustomWrap").hidden = !state.ws.custom;
+      if (state.ws.custom) { $("#wsWords").focus(); }
+      state.ws.seed = SP.newSeed();
+      buildWordSearch(); renderSheets();
+    });
+
+    var wsWords = $("#wsWords");
+    if (wsWords) wsWords.addEventListener("input", SP.debounce(function () {
+      state.ws.words = wsWords.value;
+      state.ws.seed = SP.newSeed();
+      buildWordSearch();
+      var err = $("#wsError");
+      if (err) {
+        err.textContent = state.ws.error;
+        err.hidden = !state.ws.error;
+      }
+      renderSheets(false);
+    }, 450));
+
+    var wsNew = $("#wsNew"); if (wsNew) wsNew.addEventListener("click", regenWordSearch);
+    var wsAgain = $("#wsAgain"); if (wsAgain) wsAgain.addEventListener("click", regenWordSearch);
+    var wsKey = $("#wsKey"); if (wsKey) wsKey.addEventListener("click", function () {
+      state.ws.showKey = !state.ws.showKey;
+      wsKey.classList.toggle("is-on", state.ws.showKey);
+      renderSheets();
+      if (state.ws.showKey) SP.toast("정답지를 뒤에 붙였습니다 · 두 장을 함께 인쇄하세요");
+    });
+
+    var numNew = $("#numNew"); if (numNew) numNew.addEventListener("click", regenNumbers);
+    var numAgain = $("#numAgain"); if (numAgain) numAgain.addEventListener("click", regenNumbers);
+    var numKey = $("#numKey"); if (numKey) numKey.addEventListener("click", function () {
+      state.num.showKey = !state.num.showKey;
+      numKey.classList.toggle("is-on", state.num.showKey);
+      renderSheets();
+    });
+    var numMode = $("#numMode");
+    if (numMode) numMode.addEventListener("change", function () {
+      state.num.mode = numMode.value;
+      state.num.seed = SP.newSeed();
+      buildNumbers(); renderSheets();
+    });
+
+    var cardTheme = $("#cardTheme");
+    if (cardTheme) cardTheme.addEventListener("change", function () {
+      state.cards.theme = cardTheme.value;
+      state.cards.seed = SP.newSeed();
+      buildCards(); renderSheets();
+    });
+    var cardNew = $("#cardNew"); if (cardNew) cardNew.addEventListener("click", regenCards);
+    var cardAgain = $("#cardAgain"); if (cardAgain) cardAgain.addEventListener("click", regenCards);
+
+    /* 케어 기록지 — 입력하는 대로 종이에 반영 */
+    var careName = $("#careName"); if (careName) careName.addEventListener("input", function () { state.care.data.name = careName.value; renderSheets(false); });
+    var careDate = $("#careDate"); if (careDate) careDate.addEventListener("change", function () { state.care.data.date = careDate.value; renderSheets(false); });
+    var careGiver = $("#careGiver"); if (careGiver) careGiver.addEventListener("input", function () { state.care.data.caregiver = careGiver.value; renderSheets(false); });
+    var careOrg = $("#careOrg"); if (careOrg) careOrg.addEventListener("input", function () { state.care.data.org = careOrg.value; renderSheets(false); });
+
+    var medList = $("#medList");
+    if (medList) {
+      medList.addEventListener("input", function (ev) {
+        var input = ev.target.closest("input[data-med-field]");
+        if (!input) return;
+        var row = input.closest("[data-med]");
+        state.care.data.meds[+row.dataset.med][input.dataset.medField] = input.value;
+        renderSheets(false);
+      });
+      medList.addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-del]");
+        if (!b) return;
+        state.care.data.meds.splice(+b.dataset.del, 1);
+        if (!state.care.data.meds.length) state.care.data.meds.push({ name: "", dose: "" });
+        renderControls(); renderSheets(false);
+      });
+    }
+    var medAdd = $("#medAdd");
+    if (medAdd) medAdd.addEventListener("click", function () {
+      if (state.care.data.meds.length >= 6) { SP.toast("기록지에는 약 여섯 가지까지 들어갑니다"); return; }
+      state.care.data.meds.push({ name: "", dose: "" });
+      renderControls(); renderSheets(false);
+    });
+  }
+
+  /* ---------------- 라이선스 ---------------- */
+  var modal = $("#licenseModal");
+  function openLicense() {
+    modal.hidden = false;
+    var rec = SP.license.get();
+    $("#licenseForm").hidden = !!rec;
+    $("#licenseDone").hidden = !rec;
+    if (rec) {
+      $("#licenseDoneName").textContent = "사용처: " + (rec.name || "이 기기") + " · " + rec.key;
+    } else {
+      setTimeout(function () { $("#licenseKey").focus(); }, 60);
+    }
+  }
+  function closeLicense() { modal.hidden = true; $("#licenseError").hidden = true; }
+
+  function applyLicense() {
+    var rec = SP.license.get();
+    state.pro = !!rec && SP.license.check(rec.key);
+    state.license = rec;
+    var chip = $("#licenseChip");
+    chip.classList.toggle("is-pro", state.pro);
+    $("#licenseChipText").textContent = state.pro ? "정식판 · " + (rec.name || "등록됨") : "체험판";
+    if (!state.pro) {
+      if (state.ws.level === "challenge") state.ws.level = "gentle";
+      if (state.num.level === "standard") state.num.level = "gentle";
+      if (state.cards.layout === "two") state.cards.layout = "four";
+      if (state.care.kind === "weekly") state.care.kind = "daily";
+    }
+    renderSheets(false);
+  }
+
+  function submitLicense() {
+    var raw = $("#licenseKey").value;
+    var name = $("#licenseName").value.trim();
+    var err = $("#licenseError");
+    if (!SP.license.check(raw)) {
+      err.textContent = "키가 맞지 않습니다. EDU-로 시작하는 16자리인지 확인해 주세요.";
+      err.hidden = false;
+      return;
+    }
+    SP.license.set(raw, name);
+    closeLicense();
+    applyLicense();
+    renderControls();
+    renderSheets(false);
+    SP.toast("정식판이 열렸습니다 · 이제 체험판 표시 없이 인쇄됩니다");
+  }
+
+  function bindLicense() {
+    $("#licenseChip").addEventListener("click", openLicense);
+    $("#licenseClose").addEventListener("click", closeLicense);
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeLicense(); });
+    $("#licenseSubmit").addEventListener("click", submitLicense);
+    $("#licenseKey").addEventListener("keydown", function (e) { if (e.key === "Enter") submitLicense(); });
+    $("#licenseRemove").addEventListener("click", function () {
+      SP.license.clear(); closeLicense(); applyLicense(); renderControls(); SP.toast("이 기기에서 라이선스를 해제했습니다");
+    });
+  }
+
+  /* ---------------- 용지 · 확대 · 인쇄 ---------------- */
+  function setPaper(paper) {
+    state.paper = paper;
+    save();
+    document.body.setAttribute("data-paper", paper);
+    var root = document.documentElement;
+    root.style.setProperty("--sheet-w", paper === "a4" ? "210mm" : "8.5in");
+    root.style.setProperty("--sheet-h", paper === "a4" ? "297mm" : "11in");
+    var rule = document.getElementById("pageRule");
+    if (!rule) {
+      rule = document.createElement("style");
+      rule.id = "pageRule";
+      document.head.appendChild(rule);
+    }
+    rule.textContent = "@page { size: " + (paper === "a4" ? "210mm 297mm" : "8.5in 11in") + "; margin: 0; }";
+    SP.$$("[data-paper]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.paper === paper); });
+    fitZoom();
+  }
+
+  function fitZoom() {
+    var scroll = $("#stageScroll");
+    var avail = scroll.clientWidth - 64;
+    var sheetPx = (state.paper === "a4" ? 210 : 215.9) * 96 / 25.4;
+    var fit = Math.min(1, avail / sheetPx);
+    state.zoom = state.zoom && state.zoom <= fit ? state.zoom : fit;
+    applyZoom();
+  }
+  function applyZoom() {
+    document.documentElement.style.setProperty("--zoom", (state.zoom || 1).toFixed(3));
+    $("#zoomLabel").textContent = Math.round((state.zoom || 1) * 100) + "%";
+  }
+
+  function printNow() {
+    SP.toast("인쇄 창에서 ‘PDF로 저장’을 고르시면 파일로도 남길 수 있습니다");
+    setTimeout(function () { window.print(); }, 140);
+  }
+
+  /* ---------------- 시작 ---------------- */
+  function boot() {
+    loadPrefs();
+    bindLicense();
+    applyLicense();
+    SP.$$("[data-paper]").forEach(function (b) {
+      b.addEventListener("click", function () { setPaper(b.dataset.paper); });
+    });
+    SP.$$("#tabs .tab").forEach(function (b) {
+      b.addEventListener("click", function () { setTool(b.dataset.tool); });
+    });
+    $("#printTop").addEventListener("click", printNow);
+    $("#zoomIn").addEventListener("click", function () { state.zoom = Math.min(1.4, (state.zoom || 1) + 0.1); applyZoom(); });
+    $("#zoomOut").addEventListener("click", function () { state.zoom = Math.max(0.35, (state.zoom || 1) - 0.1); applyZoom(); });
+    window.addEventListener("resize", SP.debounce(function () { state.zoom = null; fitZoom(); }, 150));
+
+    setPaper(state.paper === "letter" ? "letter" : "a4");
+    buildWordSearch();
+    setTool(state.tool);
+    renderSheets(false);
+    setTimeout(fitZoom, 30);
+  }
+
+  window.SP_APP = { state: state, renderSheets: renderSheets, buildWordSearch: buildWordSearch, buildNumbers: buildNumbers, buildCards: buildCards, setTool: setTool };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

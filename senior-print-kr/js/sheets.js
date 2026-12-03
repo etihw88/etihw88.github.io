@@ -1,0 +1,405 @@
+/* 인쇄 활동지 템플릿 — 함수 하나가 종이 한 장(<article class="sheet">)을 돌려줍니다. */
+(function () {
+  var SP = (window.SP = window.SP || {});
+
+  var LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+    '<rect x="3.2" y="3.2" width="33.6" height="33.6" rx="8" fill="none" stroke="currentColor" stroke-width="2.2"/>' +
+    '<path d="M20 4.6v30.8M4.6 20h30.8" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>' +
+    '<circle cx="20" cy="20" r="3.6" fill="currentColor"/></svg>';
+
+  function sheet(inner, cls) {
+    return '<article class="sheet ' + (cls || "") + '">' + inner + "</article>";
+  }
+
+  function head(tag) {
+    return '<header class="sh-head"><span class="sh-brand">' + LOGO + "슬기로운 인지공방</span>" +
+      '<span class="sh-tag">' + SP.esc(tag || "큰 글씨 인지활동지") + "</span></header>";
+  }
+
+  function title(o) {
+    return '<div class="sh-title"><p class="sh-kicker">' + SP.esc(o.kicker || "") + "</p>" +
+      "<h1>" + SP.esc(o.title || "") + "</h1>" +
+      (o.lede ? '<p class="sh-lede">' + o.lede + "</p>" : "") +
+      (o.meta && o.meta.length ? '<p class="sh-meta">' + o.meta.map(function (m) { return "<span>" + SP.esc(m) + "</span>"; }).join("") + "</p>" : "") +
+      "</div>";
+  }
+
+  function foot(o) {
+    var left = o.nameLine === false
+      ? '<div class="foot-pub">' + SP.esc(o.footNote || "") + "</div>"
+      : '<div class="name-line"><span>이름</span><span class="line"></span><span>날짜</span><span class="line" style="width:32mm"></span></div>';
+    var page = o.page ? "<span>" + SP.esc(o.page) + "</span>" : "";
+    var mark = o.pro ? "" : '<span class="sh-watermark">체험판</span>';
+    return '<footer class="sh-foot">' + left +
+      '<div class="foot-right">' + page + '<span class="foot-pub">슬기로운 시니어 에듀라이프 · 감수 슬기로운 시니어교육협회</span>' + mark + "</div></footer>";
+  }
+
+  function shell(o, body, cls) {
+    var mark = o.pro ? "" : '<div class="sheet-watermark" aria-hidden="true"><span>체험판</span></div>';
+    return sheet(mark + head(o.tag) + title(o) + '<div class="sh-body">' + body + "</div>" + foot(o), cls);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* ① 낱말 찾기                                                         */
+  /* ------------------------------------------------------------------ */
+  function gridHtml(p, key) {
+    var size = p.size, html = "";
+    var pinAt = {};
+    if (key) {
+      p.placements.forEach(function (pl) { pinAt[pl.r0 + "|" + pl.c0] = pl.index; });
+    }
+    for (var r = 0; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        var cls = "ws-cell" + (c === size - 1 ? " edge-r" : "") + (r === size - 1 ? " edge-b" : "");
+        var pin = key && pinAt[r + "|" + c] ? '<span class="pin">' + pinAt[r + "|" + c] + "</span>" : "";
+        html += '<div class="' + cls + '">' + pin + p.grid[r][c] + "</div>";
+      }
+    }
+    if (key) html += SP.answerOverlay(p);
+    return '<div class="ws-grid" style="--grid-w:' + p.gridMm + "mm;--cell-fs:" + p.cellPt + "pt;grid-template-columns:repeat(" + size + ',1fr)">' + html + "</div>";
+  }
+
+  function wordListPuzzle(p) {
+    var items = p.placements.slice().sort(function (a, b) { return a.index - b.index; });
+    var cols = items.length >= 9 ? 3 : 2;
+    var rows = Math.ceil(items.length / cols);
+    var style = ' style="grid-template-rows:repeat(' + rows + ',auto);grid-auto-flow:column"';
+    return '<div class="ws-words ' + (cols === 3 ? "three" : "") + '"' + style + ">" + items.map(function (pl) {
+      return '<div class="ws-word"><span class="num">' + pl.index + "</span><span class=\"box\"></span>" + SP.esc(pl.word) + "</div>";
+    }).join("") + "</div>";
+  }
+
+  function wordListKey(p) {
+    var items = p.placements.slice().sort(function (a, b) { return a.index - b.index; });
+    var cols = items.length >= 9 ? 3 : 2;
+    var rows = Math.ceil(items.length / cols);
+    var style = ' style="grid-template-rows:repeat(' + rows + ',auto);grid-auto-flow:column"';
+    return '<div class="ws-words ' + (cols === 3 ? "three" : "") + '"' + style + ">" + items.map(function (pl) {
+      return '<div class="ws-word"><span class="num">' + pl.index + "</span>" + SP.esc(pl.word) +
+        ' <span class="sh-pub" style="font-size:9pt;color:#9C5439;font-weight:700">' + dirWord(pl.dirName) + "</span></div>";
+    }).join("") + "</div>";
+  }
+
+  function dirWord(d) {
+    return { E: "→", S: "↓", SE: "↘", SW: "↙" }[d] || "";
+  }
+
+  SP.renderWordSearch = function (p, o) {
+    o = o || {};
+    var lv = SP.LEVELS[p.levelKey] || SP.LEVELS.gentle;
+    var body = wordListPuzzle(p) +
+      '<div class="ws-grid-wrap">' + gridHtml(p, false) +
+      '<p class="ws-caption">' + SP.esc(lv.label + " · " + p.size + " × " + p.size + " · 문제 " + p.seed) + "</p>" +
+      '<div class="ws-tip"><strong>찾은 낱말</strong>에는 동그라미를 그려 보세요. 다 찾지 못해도 괜찮습니다. 잠시 쉬었다가 이어서 하셔도 좋습니다.</div></div>';
+    return shell({
+      tag: "낱말찾기 · 큰 글씨",
+      kicker: (p.kicker || "낱말찾기") + " · " + lv.label,
+      title: p.title,
+      lede: "아래 낱말 " + p.placements.length + "개를 격자에서 찾아 표시해 보세요. " + lv.dirNote + " 놓여 있습니다.",
+      meta: [lv.label + " " + p.size + " × " + p.size, "낱말 " + p.placements.length + "개"],
+      nameLine: true, page: o.page, pro: o.pro
+    }, body);
+  };
+
+  SP.renderWordSearchKey = function (p, o) {
+    o = o || {};
+    var lv = SP.LEVELS[p.levelKey] || SP.LEVELS.gentle;
+    var body = '<span class="key-banner">정답지 · 보호자·강사용</span>' + wordListKey(p) +
+      '<div class="ws-grid-wrap">' + gridHtml(p, true) +
+      '<p class="ws-caption">' + SP.esc(lv.label + " · " + p.size + " × " + p.size + " · 문제 " + p.seed) + "</p>" +
+      '<div class="ws-tip">줄이 그어진 곳이 낱말의 자리이고, 시작 칸의 작은 숫자가 낱말 번호입니다.</div></div>';
+    return shell({
+      tag: "낱말찾기 정답지",
+      kicker: "정답지",
+      title: p.title,
+      lede: "정답은 확인용입니다. 어르신께는 ‘같이 찾아보자’ 하시는 편이 좋습니다.",
+      meta: [lv.label + " " + p.size + " × " + p.size, "낱말 " + p.placements.length + "개"],
+      nameLine: false, footNote: "이 장은 보호자·강사가 보관하세요.",
+      page: o.page, pro: o.pro
+    }, body);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* ② 숫자 · 두뇌 퍼즐                                                  */
+  /* ------------------------------------------------------------------ */
+  SP.renderSequence = function (data, o) {
+    o = o || {};
+    var rows = data.rows.map(function (row) {
+      var cells = '<span class="op">' + row.step + "씩</span>" + row.cells.map(function (c) {
+        return '<div class="num-item ' + (c.blank ? "blank" : "") + '">' + (c.blank ? "" : c.value) + "</div>";
+      }).join("");
+      return '<div class="num-row">' + cells + "</div>";
+    }).join("");
+    var own = "";
+    for (var k = 0; k < 8; k++) own += '<div class="num-item blank"></div>';
+    var practice = '<div class="practice"><p class="practice-label">내가 만든 줄</p>' +
+      '<p class="practice-note">5씩 커지는 수를 여덟 개 적어 보세요. 첫 수는 5부터입니다.</p>' +
+      '<div class="num-row"><span class="op">5씩</span>' + own + "</div></div>";
+    return shell({
+      tag: "숫자 퍼즐 · 큰 글씨",
+      kicker: "숫자 · 두뇌 퍼즐",
+      title: o.title || "건너뛰며 세어 보기",
+      lede: "한 줄씩 같은 수만큼 커집니다. 빈 칸에 알맞은 수를 적어 보세요. 계산이 막히면 옆 칸 수를 소리 내어 세어 보셔도 좋습니다.",
+      meta: [data.level === "gentle" ? "쉽게" : "보통", "네 줄"],
+      nameLine: true, page: o.page, pro: o.pro
+    }, '<div class="num-rows">' + rows + "</div>" + practice);
+  };
+
+  SP.renderSequenceKey = function (data, o) {
+    o = o || {};
+    var rows = data.rows.map(function (row) {
+      var cells = '<span class="op">' + row.step + "씩</span>" + row.cells.map(function (c) {
+        return '<div class="num-item ' + (c.blank ? "blank answer" : "") + '">' + c.value + "</div>";
+      }).join("");
+      return '<div class="num-row">' + cells + "</div>";
+    }).join("");
+    return shell({
+      tag: "정답지 · 건너뛰기 세기",
+      kicker: "정답지",
+      title: "건너뛰며 세어 보기",
+      lede: "빈 칸의 답을 채운 모습입니다.",
+      meta: null, nameLine: false, footNote: "보호자·강사가 보관하세요.",
+      page: o.page, pro: o.pro
+    }, '<div class="num-rows">' + rows + "</div>");
+  };
+
+  SP.renderHundred = function (data, o) {
+    o = o || {};
+    var cells = data.cells.map(function (c, i) {
+      var edge = (i % 10 === 9) ? " edge-r" : "";
+      return '<div class="h-cell' + (c.blank ? " blank" : "") + edge + '">' + (c.blank ? "" : c.value) + "</div>";
+    }).join("");
+    return shell({
+      tag: "숫자 퍼즐 · 큰 글씨",
+      kicker: "숫자 · 두뇌 퍼즐",
+      title: o.title || "100칸 빈칸 채우기",
+      lede: "1부터 100까지 차례대로 놓인 표입니다. 빈 칸에 알맞은 수를 적어 보세요. 앞뒤 수를 보면 답을 찾기 쉬워집니다.",
+      meta: ["쉽게", "1 – 100"],
+      nameLine: true, page: o.page, pro: o.pro
+    }, '<div style="flex:1;display:flex;flex-direction:column;justify-content:center">' +
+      '<div class="hundred">' + cells + "</div>" +
+      '<div class="try-this"><strong>이렇게 해 보세요:</strong> 종이를 가로로 접어 한 줄씩 가리고, 보이는 줄을 소리 내어 읽어 보세요. 그다음 64를 함께 찾아보세요.</div></div>');
+  };
+
+  SP.renderHundredKey = function (data, o) {
+    o = o || {};
+    var cells = data.cells.map(function (c, i) {
+      return '<div class="h-cell' + (c.blank ? " answer" : "") + (i % 10 === 9 ? " edge-r" : "") + '">' + c.value + "</div>";
+    }).join("");
+    return shell({
+      tag: "정답지 · 100칸",
+      kicker: "정답지",
+      title: "100칸 빈칸 채우기",
+      lede: "빈 칸을 모두 채운 표입니다.",
+      meta: null, nameLine: false, footNote: "보호자·강사가 보관하세요.",
+      page: o.page, pro: o.pro
+    }, '<div class="hundred">' + cells + "</div>");
+  };
+
+  SP.renderPattern = function (data, o) {
+    o = o || {};
+    var rows = data.rows.map(function (row, idx) {
+      var seq = row.seq.map(function (v) { return '<div class="pat-item">' + SP.esc(v) + "</div>"; }).join("");
+      seq += '<div class="pat-item blank">?</div>';
+      var opts = row.options.map(function (v, i) {
+        return '<div class="pat-opt"><b>' + "가나다"[i] + "</b>" + SP.esc(v) + "</div>";
+      }).join("");
+      return '<div class="pattern-row"><div><p class="pattern-label">' + (idx + 1) + "번</p><div class=\"pattern-seq\">" + seq + '</div></div><div class="pat-options">' + opts + "</div></div>";
+    }).join("");
+    return shell({
+      tag: "규칙 찾기 · 큰 글씨",
+      kicker: "숫자 · 두뇌 퍼즐",
+      title: o.title || "다음에 올 것은 무엇일까요",
+      lede: "줄마다 규칙이 있습니다. 물음표 자리에 올 것을 오른쪽에서 골라 동그라미해 보세요.",
+      meta: [data.level === "gentle" ? "쉽게" : "보통", "여섯 줄"],
+      nameLine: true, page: o.page, pro: o.pro
+    }, '<div class="pattern-rows">' + rows + "</div>" +
+      '<div class="try-this"><strong>이야기해 보세요:</strong> 왜 그 답을 골랐는지 말씀해 보시면 좋습니다. 틀려도 괜찮습니다. 규칙을 함께 찾아보는 것이 목적입니다.</div>');
+  };
+
+  SP.renderPatternKey = function (data, o) {
+    o = o || {};
+    var rows = data.rows.map(function (row, idx) {
+      var seq = row.seq.map(function (v) { return '<div class="pat-item">' + SP.esc(v) + "</div>"; }).join("");
+      seq += '<div class="pat-item blank answer">' + SP.esc(row.correct) + "</div>";
+      var opts = row.options.map(function (v, i) {
+        var correct = v === row.correct;
+        return '<div class="pat-opt' + (correct ? " correct" : "") + '"><b>' + "가나다"[i] + "</b>" + SP.esc(v) + "</div>";
+      }).join("");
+      return '<div class="pattern-row"><div><p class="pattern-label">' + (idx + 1) + "번 · " + SP.esc(row.rule) + '</p><div class="pattern-seq">' + seq + '</div></div><div class="pat-options">' + opts + "</div></div>";
+    }).join("");
+    return shell({
+      tag: "정답지 · 규칙 찾기",
+      kicker: "정답지",
+      title: "다음에 올 것은 무엇일까요",
+      lede: "정답을 채우고 규칙도 함께 적었습니다.",
+      meta: null, nameLine: false, footNote: "보호자·강사가 보관하세요.",
+      page: o.page, pro: o.pro
+    }, '<div class="pattern-rows">' + rows + "</div>");
+  };
+
+  SP.renderMatch = function (data, o) {
+    o = o || {};
+    var left = data.left.map(function (item) {
+      return '<div class="match-item"><span class="tag">' + SP.esc(item.tag) + "</span>" + SP.esc(item.label) + "</div>";
+    }).join("");
+    var right = data.right.map(function (item) {
+      return '<div class="match-item"><span class="tag">' + SP.esc(item.tag) + "</span>" + SP.esc(item.value) + "</div>";
+    }).join("");
+    var lede = data.mode === "minus"
+      ? "왼쪽 계산의 답을 오른쪽에서 찾아 줄을 그어 보세요."
+      : "왼쪽 수와 더해서 " + (data.mode === "hundred" ? 100 : 10) + "이 되는 수를 오른쪽에서 찾아 줄을 그어 보세요.";
+    return shell({
+      tag: "짝 맞추기 · 큰 글씨",
+      kicker: "숫자 · 두뇌 퍼즐",
+      title: o.title || (data.mode === "minus" ? "계산의 짝을 찾아보세요" : "짝이 되는 수를 찾아보세요"),
+      lede: lede + " 동그라미 안의 숫자와 글자는 답을 확인할 때 도움이 됩니다.",
+      meta: [SP.MATCH_MODES[data.mode].label, "여섯 짝"],
+      nameLine: true, page: o.page, pro: o.pro
+    }, '<div class="match-wrap"><div class="match-col left">' + left + '</div><div class="match-col right">' + right + "</div></div>" +
+      '<div class="try-this"><strong>한 가지 더:</strong> 맞춘 짝을 소리 내어 읽어 보세요. 예를 들어 ‘3하고 7은 10’처럼 말입니다.</div>');
+  };
+
+  SP.renderMatchKey = function (data, o) {
+    o = o || {};
+    var body = data.answers.map(function (a) {
+      return '<div class="pair"><span>' + SP.esc(a.from) + '</span><span class="arrow">→</span><span>' + SP.esc(a.to) + " (" + SP.esc(a.tag) + ")</span></div>";
+    }).join("");
+    return shell({
+      tag: "정답지 · 짝 맞추기",
+      kicker: "정답지",
+      title: "짝 맞추기",
+      lede: "왼쪽과 오른쪽의 짝을 적었습니다.",
+      meta: null, nameLine: false, footNote: "보호자·강사가 보관하세요.",
+      page: o.page, pro: o.pro
+    }, '<div class="match-key">' + body + "</div>");
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* ③ 회상 대화 카드                                                    */
+  /* ------------------------------------------------------------------ */
+  SP.renderCards = function (data, o) {
+    o = o || {};
+    var four = data.count > 2;
+    var cards = data.cards.map(function (c) {
+      return '<div class="conv-card ' + (four ? "four-up" : "two-up") + '">' +
+        '<div class="cc-top"><span class="cc-label">' + SP.esc(c.theme) + '</span><span class="cc-mark">❧</span></div>' +
+        '<p class="cc-q">' + SP.esc(c.prompt) + "</p>" +
+        '<div class="cc-foot">천천히 이야기하셔도 좋습니다</div></div>';
+    }).join("");
+    var cuts = four
+      ? '<span class="cut-v"></span><span class="cut-h"></span><span class="scissor tl">✂</span><span class="scissor bl">✂</span><span class="scissor lt">✂</span><span class="scissor rt">✂</span>'
+      : '<span class="cut-h"></span><span class="scissor lt">✂</span><span class="scissor rt">✂</span>';
+    return shell({
+      tag: "회상 대화 카드 · 절취선",
+      kicker: "정답이 없는 대화 카드",
+      title: o.title || (data.title + " 카드"),
+      lede: "점선을 따라 잘라 한 장씩 나눠 주세요. 소리 내어 읽고, 이야기가 가는 대로 따라가면 됩니다. 맞고 틀림은 없습니다.",
+      meta: [four ? "한 장에 4장" : "한 장에 2장", "절취선 인쇄"],
+      nameLine: false, footNote: "도톰한 종이에 인쇄하면 오래 쓸 수 있습니다. 작은 상자에 모아 두세요.",
+      page: o.page, pro: o.pro
+    }, '<div class="card-grid ' + (four ? "four-up" : "two-up") + '">' + cards + cuts + "</div>" +
+      '<p class="cc-note">정답이 없는 대화 카드입니다. 이야기가 다른 곳으로 흘러가도 그대로 두세요.</p>');
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* ④ 케어 기록지                                                       */
+  /* ------------------------------------------------------------------ */
+  function field(label, value) {
+    return '<div class="care-field"><span class="lab">' + label + '</span><span class="val">' + SP.esc(value || "") + "</span></div>";
+  }
+
+  SP.renderCareDaily = function (data, o) {
+    o = o || {};
+    var d = data || SP.blankCare();
+    var meds = (d.meds || []).slice(0, 6);
+    while (meds.length < 4) meds.push({ name: "", dose: "" });
+
+    var medRows = meds.map(function (m) {
+      return "<tr><td>" + SP.esc(m.name || "") + "</td><td>" + SP.esc(m.dose || "") + "</td>" +
+        '<td class="c"><span class="tick"></span></td><td class="c"><span class="tick"></span></td><td class="c"><span class="tick"></span></td><td class="c"><span class="tick"></span></td></tr>';
+    }).join("");
+
+    var meals = ["아침", "점심", "저녁", "간식"].map(function (m) {
+      return '<div class="meal-box"><div class="mb-label"><span>' + m + "</span><span>" + SP.CARE_MEAL_OPTS.join(" · ") + '</span></div><div class="mb-line"></div></div>';
+    }).join("");
+
+    var cups = "";
+    for (var i = 0; i < 8; i++) cups += '<span class="cup"></span>';
+
+    var moods = SP.CARE_MOODS.map(function (m) {
+      return '<span class="mood"><span class="dot"></span>' + m + "</span>";
+    }).join("");
+
+    var acts = SP.CARE_ACTIVITIES.map(function (a) {
+      return '<span class="mood"><span class="dot"></span>' + a + "</span>";
+    }).join("");
+
+    var body =
+      '<div class="care-headline"><div class="care-name"><span class="lab">어르신 성함</span><span class="val" style="min-width:52mm">' + SP.esc(d.name || "") + "</span></div>" +
+      '<div class="care-date">' + SP.esc(SP.fmtDateKr(d.date, true)) + "</div></div>" +
+      '<div class="care-grid">' + field("보호자", d.caregiver) + field("기관 · 가정", d.org) + "</div>" +
+      '<div class="care-section"><h2>복약</h2><table class="med-table"><thead><tr><th style="width:42%">약 이름</th><th style="width:16%">용량</th><th class="c" style="width:10%">아침</th><th class="c" style="width:10%">점심</th><th class="c" style="width:10%">저녁</th><th class="c" style="width:10%">취침</th></tr></thead><tbody>' + medRows + "</tbody></table></div>" +
+      '<div class="care-section"><h2>식사</h2><div class="meal-grid">' + meals + "</div></div>" +
+      '<div class="care-duo">' +
+      '<div class="care-section"><h2>수분</h2><div class="cup-row">' + cups + '</div><p class="meal-note">마신 물컵 수만큼 표시해 주세요</p></div>' +
+      '<div class="care-section"><h2>기분</h2><div class="mood-row">' + moods + '</div><p class="meal-note">가까운 것에 동그라미해 주세요</p></div>' +
+      "</div>" +
+      '<div class="care-section"><h2>오늘 함께한 활동</h2><div class="mood-row">' + acts + "</div></div>" +
+      '<div class="care-section" style="flex:1;display:flex;flex-direction:column"><h2>특이사항 · 다음 분께 전할 말</h2><div class="notes-lines"><div></div><div></div><div></div></div></div>' +
+      '<p class="care-tip">의무기록이 아닙니다. 기관의 기록 규정과 케어 계획을 따르세요.</p>';
+
+    return shell({
+      tag: "하루 기록지 · 큰 글씨",
+      kicker: "케어 기록지",
+      title: o.title || "하루 돌봄 기록",
+      lede: "복약과 식사, 기분과 특이사항을 한 장에 적습니다. 다음에 오시는 분이 이 한 장만 보면 이어서 돌볼 수 있게 적어 주세요.",
+      meta: null, nameLine: false, footNote: "보호자·요양보호사가 함께 보는 기록지입니다.",
+      page: o.page, pro: o.pro
+    }, body, "care-sheet");
+  };
+
+  SP.renderCareWeekly = function (data, o) {
+    o = o || {};
+    var d = data || SP.blankCare();
+    var week = SP.weekDates(d.date);
+
+    var rows = [
+      ["아침 약", ""], ["점심 약", ""], ["저녁 약", ""],
+      ["아침 식사", ""], ["점심 식사", ""], ["저녁 식사", ""],
+      ["수분(잔)", ""], ["기분", ""]
+    ].map(function (r) {
+      return '<tr><td class="rowlab">' + r[0] + "</td>" + week.map(function () { return "<td></td>"; }).join("") + "</tr>";
+    }).join("");
+
+    var head = '<tr><th class="rowlab">날짜</th>' + week.map(function (w) {
+      return "<th>" + w.day + '<span class="sub">' + w.label + "</span></th>";
+    }).join("") + "</tr>";
+
+    var medList = (d.meds || []).slice(0, 6);
+    while (medList.length < 4) medList.push({ name: "", dose: "" });
+    var medText = medList.map(function (m, i) {
+      var text = m.name ? SP.esc(m.name) + (m.dose ? " · " + SP.esc(m.dose) : "") : "";
+      return '<div style="border-bottom:.5pt solid #D8D1C2;padding:.8mm 0;min-height:8mm;font-size:10.5pt;display:flex;align-items:baseline;gap:2.4mm"><span style="color:#9AA39E;font-size:8pt;flex:none">' + (i + 1) + '</span><span style="flex:1">' + text + "</span></div>";
+    }).join("");
+
+    var body =
+      '<div class="care-headline"><div class="care-name"><span class="lab">어르신 성함</span><span class="val" style="min-width:52mm">' + SP.esc(d.name || "") + "</span></div>" +
+      '<div class="care-date">' + SP.esc(SP.fmtDateKr(d.date)) + " 주</div></div>" +
+      '<div class="care-grid">' + field("보호자", d.caregiver) + field("기관 · 가정", d.org) + "</div>" +
+      '<div class="care-section"><h2>이번 주 복약</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 8mm">' + medText + "</div></div>" +
+      '<div class="care-section" style="flex:1;display:flex;flex-direction:column"><h2>한 주 한눈에</h2><table class="week-table"><thead>' + head + "</thead><tbody>" + rows +
+      '<tr><td class="rowlab">특이사항</td>' + '<td colspan="7" class="notes-cell"></td>' + "</tr>" +
+      "</tbody></table></div>" +
+      '<p class="care-tip">의무기록이 아닙니다. 기관의 기록 규정과 케어 계획을 따르세요. 약 이름이 바뀌면 이 표를 새로 인쇄해 주세요.</p>';
+
+    return shell({
+      tag: "주간 케어표 · 큰 글씨",
+      kicker: "케어 기록지",
+      title: o.title || "한 주 돌봄 기록",
+      lede: "한 주를 한 장에 모아 봅니다. 아침·점심·저녁 약과 식사를 날마다 표시하고, 기분과 수분은 간단히 적어 주세요.",
+      meta: null, nameLine: false, footNote: "주간 회의나 인수인계에 쓰기 좋습니다.",
+      page: o.page, pro: o.pro
+    }, body, "care-sheet");
+  };
+})();

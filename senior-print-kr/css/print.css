@@ -1,0 +1,28 @@
+/* 인쇄 규칙 — 활동지 한 장이 종이 한 장이 되도록. */
+
+@media print {
+  html, body { background: #fff !important; height: auto; display: block; }
+  .topbar, .panel, .stage-bar, .stage-toast, .site-foot, .modal-backdrop { display: none !important; }
+  .app-shell { display: block; min-height: 0; }
+  .stage { display: block; background: #fff; }
+  .stage::before { display: none; }
+  .stage-scroll { display: block; overflow: visible; padding: 0; }
+  .sheets { display: block; zoom: 1 !important; }
+  .sheet {
+    box-shadow: none !important;
+    margin: 0;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  .sheet.anim, .sheets.anim .sheet { animation: none !important; transform: none !important; opacity: 1 !important; }
+  .sheet-watermark span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ws-cell, .hundred .h-cell, .num-item, .pat-item, .conv-card, .med-table th, .week-table th,
+  .try-this, .key-banner, .sh-watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+@media screen {
+  body { background: var(--canvas); }
+}
