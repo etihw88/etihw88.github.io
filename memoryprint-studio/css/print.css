@@ -1,0 +1,36 @@
+/* Print rules — each sheet is exactly one page, no browser margins. */
+
+@media print {
+  html, body { background: #fff !important; height: auto; display: block; }
+  .topbar, .panel, .stage-bar, .stage-toast, .site-foot, .modal-backdrop { display: none !important; }
+  .app-shell { display: block; min-height: 0; }
+  .stage { display: block; background: #fff; }
+  .stage::before { display: none; }
+  .stage-scroll { display: block; overflow: visible; padding: 0; }
+  .sheets { display: block; zoom: 1 !important; }
+  .sheet {
+    box-shadow: none !important;
+    margin: 0;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  .sheet.anim, .sheets.anim .sheet { animation: none !important; transform: none !important; opacity: 1 !important; }
+}
+
+/* Full-page pack rendering (?pack=starter) — used for the PDF build */
+body.pack-mode { background: #fff; }
+body.pack-mode .topbar,
+body.pack-mode .panel,
+body.pack-mode .stage-bar,
+body.pack-mode .stage-toast,
+body.pack-mode .site-foot,
+body.pack-mode .modal-backdrop { display: none !important; }
+body.pack-mode .app-shell { display: block; }
+body.pack-mode .stage { display: block; background: #fff; }
+body.pack-mode .stage::before { display: none; }
+body.pack-mode .stage-scroll { display: block; overflow: visible; padding: 0; }
+body.pack-mode .sheets { display: block; zoom: 1 !important; }
+body.pack-mode .sheet { box-shadow: none; margin: 0; }

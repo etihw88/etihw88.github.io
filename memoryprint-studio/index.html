@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MemoryPrint Studio — Large-Print Activities for Memory Care</title>
+<meta name="description" content="Create dignified, large-print word searches, number puzzles, conversation cards, and caregiver sheets in seconds. Print at home or in a care community.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/sheets.css">
+<link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="MemoryPrint Studio home">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="3" y="3" width="34" height="34" rx="9" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M20 27.5c-4.6-2.6-7.2-5.5-7.2-9 0-2.1 1.6-3.6 3.6-3.6 1.5 0 2.8.8 3.6 2.1.8-1.3 2.1-2.1 3.6-2.1 2 0 3.6 1.5 3.6 3.6 0 3.5-2.6 6.4-7.2 9z" fill="currentColor" opacity=".9"/>
+    </svg>
+    <span class="brand-word">MemoryPrint<span class="brand-studio">STUDIO</span></span>
+  </a>
+
+  <div class="topbar-tools">
+    <div class="paper-switch" role="group" aria-label="Paper size">
+      <button type="button" data-paper="letter" class="is-active">US Letter</button>
+      <button type="button" data-paper="a4">A4</button>
+    </div>
+    <button type="button" class="btn btn-ghost license-chip" id="licenseChip">
+      <span class="dot"></span><span id="licenseChipText">Free edition</span>
+    </button>
+    <button type="button" class="btn btn-primary" id="printTop">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="print-full">Print / Save PDF</span><span class="print-short">Print</span>
+    </button>
+  </div>
+</header>
+
+<div class="app-shell">
+  <aside class="panel" aria-label="Activity settings">
+    <nav class="tabs" id="tabs" aria-label="Activity type">
+      <button class="tab is-active" data-tool="wordsearch"><span class="tab-ico">A</span>Word Search</button>
+      <button class="tab" data-tool="numbers"><span class="tab-ico">1</span>Numbers</button>
+      <button class="tab" data-tool="cards"><span class="tab-ico">❞</span>Cards</button>
+      <button class="tab" data-tool="care"><span class="tab-ico">✓</span>Care Sheets</button>
+    </nav>
+    <div class="panel-scroll" id="controls"><!-- built by app.js --></div>
+    <div class="panel-foot">
+      <p class="privacy-line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything is created on your device. Nothing you type is uploaded.</p>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="stage-bar">
+      <div class="stage-meta">
+        <span class="stage-label" id="stageLabel">Preview</span>
+        <span class="stage-sub" id="stageSub">US Letter · 8.5 × 11 in</span>
+      </div>
+      <div class="stage-tools">
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+          <span id="zoomLabel">100%</span>
+          <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="stage-scroll" id="stageScroll">
+      <div class="sheets" id="sheets" aria-live="polite"><!-- sheets --></div>
+    </div>
+    <div class="stage-toast" id="toast" role="status"></div>
+  </main>
+</div>
+
+<!-- License modal -->
+<div class="modal-backdrop" id="licenseModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="licenseTitle">
+    <button class="modal-x" id="licenseClose" aria-label="Close">×</button>
+    <p class="eyebrow">MemoryPrint Studio</p>
+    <h2 id="licenseTitle">Unlock the full studio</h2>
+    <p class="modal-lede">One license covers every activity, every theme, custom word lists, answer keys, and watermark-free printing.</p>
+    <ul class="pro-list">
+      <li>All word-search levels — Gentle, Standard, Challenge</li>
+      <li>10 curated themes + your own word lists</li>
+      <li>All number &amp; logic pages and conversation themes</li>
+      <li>Caregiver daily sheet and weekly medication tracker</li>
+      <li>Clean, watermark-free pages with your community name</li>
+    </ul>
+
+    <div id="licenseForm">
+      <label class="field">
+        <span class="field-label">License key</span>
+        <input id="licenseKey" type="text" placeholder="MPS-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field">
+        <span class="field-label">Licensed to <em>optional</em></span>
+        <input id="licenseName" type="text" placeholder="Your name or community">
+      </label>
+      <p class="modal-error" id="licenseError" hidden></p>
+      <button class="btn btn-primary btn-block" id="licenseSubmit">Unlock Pro</button>
+      <p class="modal-small">Your key is checked in this browser and stored on this device only. Buy a key at <span class="mono">memoryprint.studio</span>.</p>
+    </div>
+
+    <div id="licenseDone" hidden>
+      <div class="license-ok">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 12.2l2.4 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><strong>Pro is active</strong><span id="licenseDoneName">Licensed to you</span></div>
+      </div>
+      <p class="modal-small">Every page now prints without a sample mark. Thank you for supporting a small independent studio.</p>
+      <button class="btn btn-ghost btn-block" id="licenseRemove">Remove license from this device</button>
+    </div>
+  </div>
+</div>
+
+<footer class="site-foot">
+  <span>MemoryPrint Studio · Made for memory care, assisted living, and family caregivers.</span>
+  <span class="foot-links"><a href="pack.html">The 30-page Starter Pack →</a><span>Activities are for enjoyment and connection — not medical advice or therapy.</span></span>
+</footer>
+
+<script src="js/util.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/wordsearch.js"></script>
+<script src="js/numbers.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/care.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/license.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pack.js"></script>
+</body>
+</html>
