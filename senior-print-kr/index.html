@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>슬기로운 인지공방 — 어르신 큰 글씨 인지활동지</title>
-<meta name="description" content="주간보호센터·요양원·시니어 강사·가족 보호자를 위한 큰 글씨 인지활동지. 낱말찾기, 숫자 퍼즐, 회상 대화 카드, 케어 기록지를 바로 인쇄하세요.">
+<meta name="description" content="주간보호센터·요양원·시니어 강사·가족 보호자를 위한 큰 글씨 인지활동지. 낱말찾기, 숫자 퍼즐, 회상 대화 카드, 케어 기록지, 색칠 도안을 바로 인쇄하세요.">
 <link rel="icon" href="assets/favicon.svg">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/sheets.css">
@@ -45,6 +45,7 @@
       <button class="tab" data-tool="numbers"><span class="tab-ico">수</span>숫자 퍼즐</button>
       <button class="tab" data-tool="cards"><span class="tab-ico">❞</span>대화 카드</button>
       <button class="tab" data-tool="care"><span class="tab-ico">✓</span>케어 기록지</button>
+      <button class="tab" data-tool="coloring"><span class="tab-ico">🎨</span>색칠 도안</button>
     </nav>
     <div class="panel-scroll" id="controls"><!-- app.js가 채웁니다 --></div>
     <div class="panel-foot">
@@ -78,13 +79,14 @@
     <button class="modal-x" id="licenseClose" aria-label="닫기">×</button>
     <p class="eyebrow">슬기로운 인지공방</p>
     <h2 id="licenseTitle">정식판으로 열기</h2>
-    <p class="modal-lede">라이선스 키 하나로 모든 테마와 난이도, 직접 낱말 입력, 카드 2분할, 주간 기록지가 열리며, 인쇄물에서 ‘체험판’ 표시가 사라집니다.</p>
+    <p class="modal-lede">라이선스 키 하나로 모든 테마와 난이도, 직접 낱말 입력, 카드 2분할, 주간 기록지, 색칠 도안 다섯 가지가 열리며, 인쇄물에서 ‘체험판’ 표시가 사라집니다.</p>
     <ul class="pro-list">
       <li>난이도 3단계 — 편안한 7×7 · 기본 9×9 · 도전 11×11</li>
       <li>테마 10종 + 우리 기관 낱말 직접 입력</li>
       <li>낱말찾기·숫자 퍼즐 자동 정답지</li>
       <li>회상 대화 카드 8덱, 4분할·2분할 절취선 인쇄</li>
       <li>하루 기록지·주간 케어표</li>
+      <li>색칠 도안 8종 — 연꽃·만다라·한옥까지</li>
       <li>체험판 워터마크 없는 깨끗한 인쇄</li>
     </ul>
 
@@ -126,6 +128,7 @@
 <script src="js/wordsearch.js"></script>
 <script src="js/numbers.js"></script>
 <script src="js/cards.js"></script>
+<script src="js/coloring.js"></script>
 <script src="js/care.js"></script>
 <script src="js/sheets.js"></script>
 <script src="js/license.js"></script>

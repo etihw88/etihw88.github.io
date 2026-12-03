@@ -352,3 +352,33 @@ body[data-paper="letter"] .sheet { --fit: .952; padding: 10mm 12mm 8mm; }
 @media print {
   .sheet { box-shadow: none; }
 }
+
+/* ---------- ⑤ 색칠 도안 ---------- */
+.color-body { padding-top: 2mm; }
+.color-art {
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  padding: 1mm 0 0;
+}
+.color-art svg {
+  width: 100%; height: 100%;
+  max-height: calc(176mm * var(--fit, 1));
+  display: block;
+}
+.color-tip {
+  margin: 2.6mm 0 0; text-align: center;
+  font-size: 9.6pt; color: #77847D; letter-spacing: .01em;
+}
+.color-foot {
+  display: flex; align-items: flex-end; gap: 8mm;
+  margin-top: 4mm;
+}
+.color-foot.mood { margin-top: 5.5mm; }
+.color-foot .cf { display: flex; align-items: flex-end; gap: 2.6mm; flex: 1; }
+.color-foot .cf.narrow { flex: 0 0 58mm; }
+.color-foot .lab {
+  font-size: 9pt; color: #4E5C56; letter-spacing: .02em; flex: none; white-space: nowrap;
+}
+.color-foot .line {
+  flex: 1; border-bottom: .6pt solid #B9B1A1; height: 6.4mm;
+}
+.color-sheet-foot { margin-top: 4.4mm; }

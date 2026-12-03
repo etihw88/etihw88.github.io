@@ -12,7 +12,8 @@
     ws: { theme: "market", level: "gentle", title: "", custom: false, words: "", showKey: false, seed: null, data: null, error: "" },
     num: { kind: "sequence", mode: "ten", level: "gentle", showKey: false, seed: null, data: null },
     cards: { theme: "childhood", layout: "four", seed: null, data: null },
-    care: { kind: "daily", data: SP.blankCare() }
+    care: { kind: "daily", data: SP.blankCare() },
+    color: { key: "lotus" }
   };
 
   /* ---------------- 저장 · 상태 ---------------- */
@@ -151,6 +152,11 @@
       if (!c) return [];
       return [SP.renderCards(c, o)];
     }
+    if (state.tool === "coloring") {
+      var c = SP.COLORING[state.color.key] || SP.COLORING.lotus;
+      if (!c.free && !isPro()) c = SP.COLORING.lotus;
+      return [SP.renderColoring(c, o)];
+    }
     var careData = state.care.data;
     return [state.care.kind === "weekly" ? SP.renderCareWeekly(careData, o) : SP.renderCareDaily(careData, o)];
   }
@@ -280,11 +286,29 @@
       '<p class="inline-note">' + SP.icon("info") + "이름과 약 이름은 이 기기에 저장되지 않습니다. 창을 닫으면 사라집니다.</p>";
   }
 
+  function controlsColoring() {
+    var active = SP.COLORING[state.color.key] || SP.COLORING.lotus;
+    return "" +
+      '<div class="group"><p class="group-label">도안 <span class="hint">' + SP.coloringList.length + '가지 · 굵은 선</span></p>' +
+      '<div class="color-grid">' + SP.coloringList.map(function (c) {
+        var locked = !c.free && !isPro();
+        return '<button type="button" class="color-choice' + (c.key === active.key ? " is-active" : "") + '" data-color="' + c.key + '"' +
+          (locked ? ' data-locked="1"' : "") + '>' +
+          '<span class="cc-name">' + SP.esc(c.label) + '</span>' +
+          '<span class="cc-note">' + SP.esc(c.note) + (locked ? " · 정식판" : "") + '</span>' +
+          '</button>';
+      }).join("") + '</div></div>' +
+      '<div class="group"><p class="group-label">이 도안</p>' +
+      '<p class="color-tip-line">' + SP.esc(active.tip || "") + '</p></div>' +
+      '<p class="inline-note">' + SP.icon("info") + "무료 체험판은 세 가지 도안이 열려 있습니다. 정식판에서 여덟 가지 모두 ‘체험판’ 표시 없이 인쇄됩니다.</p>";
+  }
+
   function renderControls() {
     var host = $("#controls");
     host.innerHTML = state.tool === "wordsearch" ? controlsWordSearch()
       : state.tool === "numbers" ? controlsNumbers()
       : state.tool === "cards" ? controlsCards()
+      : state.tool === "coloring" ? controlsColoring()
       : controlsCare();
     bindControls();
   }
@@ -417,6 +441,15 @@
       buildNumbers(); renderSheets();
     });
 
+    SP.$$("#controls .color-choice").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.dataset.locked) { openLicense(); return; }
+        state.color.key = b.dataset.color;
+        renderControls();
+        renderSheets();
+      });
+    });
+
     var cardTheme = $("#cardTheme");
     if (cardTheme) cardTheme.addEventListener("change", function () {
       state.cards.theme = cardTheme.value;
@@ -484,6 +517,8 @@
       if (state.num.level === "standard") state.num.level = "gentle";
       if (state.cards.layout === "two") state.cards.layout = "four";
       if (state.care.kind === "weekly") state.care.kind = "daily";
+      var cur = SP.COLORING[state.color.key];
+      if (cur && !cur.free) state.color.key = "lotus";
     }
     renderSheets(false);
   }

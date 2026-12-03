@@ -402,4 +402,38 @@
       page: o.page, pro: o.pro
     }, body, "care-sheet");
   };
+
+  /* ------------------------------------------------------------------ */
+  /* ⑤ 색칠 도안                                                         */
+  /* ------------------------------------------------------------------ */
+  SP.renderColoring = function (c, o) {
+    o = o || {};
+    var mark = o.pro ? "" : '<div class="sheet-watermark" aria-hidden="true"><span>체험판</span></div>';
+    var fields =
+      '<div class="color-foot">' +
+      '<span class="cf"><span class="lab">이름</span><span class="line"></span></span>' +
+      '<span class="cf narrow"><span class="lab">날짜</span><span class="line"></span></span>' +
+      '</div>' +
+      '<div class="color-foot mood">' +
+      '<span class="cf"><span class="lab">오늘의 기분 한 줄</span><span class="line"></span></span>' +
+      '</div>';
+    var body = '<div class="color-art">' + c.svg + '</div>' +
+      '<p class="color-tip">' + SP.esc(c.tip || "선 밖으로 조금 나가도 괜찮습니다. 좋아하는 색으로 천천히 채워 보세요.") + '</p>';
+    return sheet(
+      mark +
+      head("색칠 도안 · 굵은 선") +
+      title({
+        kicker: "색칠 도안 · " + c.note,
+        title: c.label,
+        lede: "굵은 선 안을 좋아하는 색으로 채워 보세요. 손이 가는 대로, 마음이 가는 대로 칠하시면 됩니다.",
+        meta: [SP.coloringList.length + "가지 도안", "A4 한 장"]
+      }) +
+      '<div class="sh-body color-body">' + body + '</div>' +
+      fields +
+      '<footer class="sh-foot color-sheet-foot">' +
+      '<span class="foot-pub">슬기로운 시니어 에듀라이프 · 감수 슬기로운 시니어교육협회</span>' +
+      '<div class="foot-right">' + (o.page ? "<span>" + SP.esc(o.page) + "</span>" : "") + '</div>' +
+      '</footer>',
+      "color-sheet");
+  };
 })();
