@@ -11,6 +11,8 @@
   .sheet {
     box-shadow: none !important;
     margin: 0;
+    min-height: 0 !important;
+    height: calc(var(--sheet-h) - 0.6mm);
     page-break-after: always;
     break-after: page;
     page-break-inside: avoid;
