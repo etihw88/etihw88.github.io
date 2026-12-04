@@ -423,8 +423,8 @@ body[data-paper="letter"] .sheet { --fit: .952; padding: 10mm 12mm 8mm; }
 .pro-list.dense .pro-hint { font-size: 8.8pt; margin-top: 1mm; }
 .pro-note { margin: 3mm 0 0; font-size: 9.4pt; line-height: 1.5; color: #6E7A73; }
 
-.pro-match { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 13mm; flex: 1; align-content: space-evenly; }
-.pro-col { display: flex; flex-direction: column; justify-content: space-evenly; gap: 2.4mm; }
+.pro-match { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 13mm; flex: 1; align-items: stretch; }
+.pro-col { display: flex; flex-direction: column; justify-content: space-between; gap: 3mm; }
 .pro-mitem {
   display: flex; align-items: center; gap: 2.8mm;
   font-size: calc(16pt * var(--fit, 1)); font-weight: 700; color: var(--s-ink);

@@ -167,7 +167,7 @@
       items.forEach(function (it) {
         var found = right.filter(function (r) { return r.index === it.index; })[0];
         it.tag = found ? found.tag : "";
-        it.leftTag = "가나다라마바사아자차카타파하"[it.index - 1] || String(it.index);
+        it.leftTag = String(it.index);
       });
     }
 
