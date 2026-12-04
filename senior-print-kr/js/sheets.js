@@ -600,6 +600,7 @@
         : c.svg) + '</div>' +
       (c.phrase ? '<p class="color-phrase">' + SP.esc(c.phrase) + "</p>" : "") +
       '<p class="color-tip">' + SP.esc(c.tip || "선 밖으로 조금 나가도 괜찮습니다. 좋아하는 색으로 천천히 채워 보세요.") + '</p>';
+    var fb = fieldBlock({ tag: "색칠 도안 · 굵은 선", tool: "coloring" });
     return sheet(
       mark +
       head("색칠 도안 · 굵은 선") +
@@ -612,11 +613,11 @@
         meta: [(c.group === "health" ? "건강 관리 도안" : "풍경과 꽃 도안"), "A4 한 장"]
       }) +
       '<div class="sh-body color-body' + (c.phrase ? " has-phrase" : "") + '">' + body + '</div>' +
-      fields +
+      fields + fb +
       '<footer class="sh-foot color-sheet-foot">' +
       '<span class="foot-pub">슬기로운 시니어 에듀라이프 · 감수 슬기로운 시니어교육협회</span>' +
       '<div class="foot-right">' + (o.page ? "<span>" + SP.esc(o.page) + "</span>" : "") + '</div>' +
       '</footer>',
-      "color-sheet");
+      "color-sheet" + (fb ? " has-field" : ""));
   };
 })();
