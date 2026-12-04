@@ -77,7 +77,7 @@
     var style = ' style="grid-template-rows:repeat(' + rows + ',auto);grid-auto-flow:column"';
     return '<div class="ws-words ' + (cols === 3 ? "three" : "") + '"' + style + ">" + items.map(function (pl) {
       return '<div class="ws-word"><span class="num">' + pl.index + "</span>" + SP.esc(pl.word) +
-        ' <span class="sh-pub" style="font-size:9pt;color:#9C5439;font-weight:700">' + dirWord(pl.dirName) + "</span></div>";
+        ' <span class="sh-pub" style="font-size:9pt;color:#C2410C;font-weight:700">' + dirWord(pl.dirName) + "</span></div>";
     }).join("") + "</div>";
   }
 
@@ -493,14 +493,14 @@
         if (!openV) lines.push("M " + c2 + " " + r2 + " V " + (r2 + 1));
       }
     }
-    var out = '<path d="' + lines.join(" ") + '" fill="none" stroke="#16211C" stroke-width="' + w.toFixed(3) +
+    var out = '<path d="' + lines.join(" ") + '" fill="none" stroke="#101C2E" stroke-width="' + w.toFixed(3) +
       '" stroke-linecap="round" stroke-linejoin="round"/>';
     if (key && m.path && m.path.length) {
       var d2 = m.path.map(function (p, i) { return (i ? "L " : "M ") + (p.c + 0.5) + " " + (p.r + 0.5); }).join(" ");
-      out += '<path d="' + d2 + '" fill="none" stroke="#9C5439" stroke-width="' + (w * 0.5).toFixed(3) +
+      out += '<path d="' + d2 + '" fill="none" stroke="#C2410C" stroke-width="' + (w * 0.5).toFixed(3) +
         '" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>';
-      out += '<circle cx="0.5" cy="0.5" r="' + (w * 0.8).toFixed(3) + '" fill="#9C5439"/>';
-      out += '<circle cx="' + (n - 0.5) + '" cy="' + (n - 0.5) + '" r="' + (w * 0.8).toFixed(3) + '" fill="#9C5439"/>';
+      out += '<circle cx="0.5" cy="0.5" r="' + (w * 0.8).toFixed(3) + '" fill="#C2410C"/>';
+      out += '<circle cx="' + (n - 0.5) + '" cy="' + (n - 0.5) + '" r="' + (w * 0.8).toFixed(3) + '" fill="#C2410C"/>';
     }
     return '<svg class="maze-svg" viewBox="0 0 ' + n + " " + n + '" role="img" aria-label="미로 활동지">' + out + "</svg>";
   }
@@ -508,8 +508,11 @@
   function mazeLegend(m) {
     var t = SP.MAZE_THEMES[m.theme] || SP.MAZE_THEMES.market;
     return '<div class="maze-legend">' +
-      '<span class="mz"><svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.from.icon] + "</svg><b>출발</b>" + SP.esc(t.from.label) + "</span>" +
-      '<span class="mz to"><b>도착</b>' + SP.esc(t.to.label) + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.to.icon] + "</svg></span></div>";
+      '<span class="mz"><span class="mz-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.from.icon] + "</svg></span>" +
+      '<span class="mz-txt"><b>출발</b><em>' + SP.esc(t.from.label) + "</em></span></span>" +
+      '<span class="mz-rule"></span>' +
+      '<span class="mz to"><span class="mz-txt"><b>도착</b><em>' + SP.esc(t.to.label) + "</em></span>" +
+      '<span class="mz-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.to.icon] + "</svg></span></span></div>";
   }
 
   SP.renderMaze = function (m, o) {

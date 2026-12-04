@@ -245,7 +245,7 @@
   SP.answerOverlay = function (p) {
     var lines = p.placements.map(function (pl) {
       return '<line x1="' + (pl.c0 + 0.5) + '" y1="' + (pl.r0 + 0.5) + '" x2="' + (pl.c1 + 0.5) + '" y2="' + (pl.r1 + 0.5) +
-        '" stroke="#9C5439" stroke-width="0.5" stroke-linecap="round" opacity="0.34"/>';
+        '" stroke="#C2410C" stroke-width="0.5" stroke-linecap="round" opacity="0.34"/>';
     }).join("");
     return '<svg class="ws-overlay" viewBox="0 0 ' + p.size + " " + p.size + '" preserveAspectRatio="none" aria-hidden="true">' + lines + "</svg>";
   };

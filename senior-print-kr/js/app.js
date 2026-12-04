@@ -397,7 +397,13 @@
       '<label class="field"><select id="mazeTheme">' + SP.mazeThemeList.map(function (mt) {
         return '<option value="' + mt.key + '"' + (mt.key === state.maze.theme ? " selected" : "") + ">" + SP.esc(mt.label) + "</option>";
       }).join("") + "</select></label>" +
-      '<div class="maze-chips"><span class="chip chip-preview">' + SP.esc(t.from.label) + ' → ' + SP.esc(t.to.label) + "</span></div></div>" +
+      '<div class="maze-route">' +
+      '<span class="mr-side"><span class="mr-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.from.icon] + '</svg></span>' +
+      '<span class="mr-txt"><b>출발</b>' + SP.esc(t.from.label) + '</span></span>' +
+      '<span class="mr-line"></span>' +
+      '<span class="mr-side to"><span class="mr-txt"><b>도착</b>' + SP.esc(t.to.label) + '</span>' +
+      '<span class="mr-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.to.icon] + '</svg></span></span>' +
+      '</div></div>' +
 
       '<div class="group"><p class="group-label">난이도 <span class="hint">칸 수</span></p>' +
       seg([
