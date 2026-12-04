@@ -35,9 +35,40 @@
       '<div class="foot-right">' + page + '<span class="foot-pub">슬기로운 시니어 에듀라이프 · 감수 슬기로운 시니어교육협회</span>' + mark + "</div></footer>";
   }
 
+  /* 현장 맞춤 블록 — 재가복지 1:1(30분)과 주간보호·요양원 집단 진행 */
+  var HOME_FLOW = "인사 5분 · 함께 풀기 20분 · 마무리 5분";
+  var GROUP_TIPS = {
+    wordsearch: ["낱말을 먼저 함께 소리 내어 읽고, 격자에서는 첫 글자만 짚어 줍니다.", "다 찾은 분께는 다음 낱말의 첫 칸을 알려 주며 순서를 넘깁니다."],
+    numbers: ["숫자를 함께 세어 준 뒤 손으로 짚어 가며 적게 합니다.", "한 줄을 다 못 채워도 그 자리에서 멈추고 다음 분으로 넘어갑니다."],
+    cards: ["한 장씩 돌려 읽고, 이야기가 길어지면 그대로 두고 다음 장으로 갑니다.", "말이 적은 분께는 두 가지 중 고르는 질문으로 바꿔 물어봅니다."],
+    coloring: ["색연필을 굵은 것으로 준비하고, 칠할 곳을 손가락으로 짚어 드립니다.", "완성보다 손 놀림을 목표로 하고, 다 못 칠해도 그대로 모아 둡니다."],
+    proverb: ["뜻을 먼저 읽어 드리고, 답은 함께 맞춰도 좋다고 말해 드립니다.", "모르는 속담은 오늘의 이야깃거리로 바꿔 화제를 넓힙니다."],
+    maze: ["연필을 종이에 대고 출발점에서 한 칸씩 함께 짚어 갑니다.", "막히면 되돌아오는 연습을 격려하고, 정답 길은 보여 주지 않습니다."],
+    care: ["활동 뒤 3분 안에 한 줄을 적습니다. 기억이 흐려지기 전에 남기는 것이 좋습니다.", "다음 방문 때 이 한 줄을 먼저 읽고 대화를 시작합니다."]
+  };
+
+  function fieldBlock(o) {
+    var mode = SP.fieldMode || "all";
+    var tool = o.tool || SP.currentTool || "wordsearch";
+    if (mode === "all") return "";
+    if (mode === "home") {
+      return '<div class="field-block home">' +
+        '<div class="fb-head"><span class="fb-title">재가복지 1:1 · 30분 진행</span>' +
+        '<span class="fb-flow">' + HOME_FLOW + '</span></div>' +
+        '<div class="fb-memo"><span class="fb-lab">상태·인지활동 관찰 메모</span><span class="fb-line"></span></div>' +
+        '<p class="fb-note">급여제공기록 참고용 메모입니다. 의무기록을 대신하지 않습니다. · ' + SP.esc(o.tag || "") + '</p></div>';
+    }
+    var tips = (GROUP_TIPS[tool] || GROUP_TIPS.wordsearch).slice(0, 2);
+    return '<div class="field-block group">' +
+      '<div class="fb-head"><span class="fb-title">주간보호·요양원 집단 진행</span>' +
+      '<span class="fb-flow">도입 5분 · 활동 20분 · 나눔 10분 · 마무리 5분</span></div>' +
+      '<ul class="fb-tips">' + tips.map(function (t) { return "<li>" + SP.esc(t) + "</li>"; }).join("") + '</ul>' +
+      '<p class="fb-note">강사·사회복지사용 진행 팁입니다. 인원과 컨디션에 맞춰 시간을 줄이거나 늘리세요.</p></div>';
+  }
+
   function shell(o, body, cls) {
     var mark = o.pro ? "" : '<div class="sheet-watermark" aria-hidden="true"><span>체험판</span></div>';
-    return sheet(mark + head(o.tag) + title(o) + '<div class="sh-body">' + body + "</div>" + foot(o), cls);
+    return sheet(mark + head(o.tag) + title(o) + '<div class="sh-body">' + body + "</div>" + fieldBlock(o) + foot(o), cls);
   }
 
   /* ------------------------------------------------------------------ */
@@ -560,7 +591,10 @@
       '<div class="color-foot moodline">' +
       '<span class="cf"><span class="lab">오늘의 기분 한 줄</span><span class="line"></span></span>' +
       '</div>';
-    var body = '<div class="color-art">' + c.svg + '</div>' +
+    var body = '<div class="color-art">' +
+      (c.img
+        ? '<img class="color-img" src="' + SP.esc(c.img) + '" alt="' + SP.esc(c.alt || (c.label + " 색칠 도안")) + '">'
+        : c.svg) + '</div>' +
       (c.phrase ? '<p class="color-phrase">' + SP.esc(c.phrase) + "</p>" : "") +
       '<p class="color-tip">' + SP.esc(c.tip || "선 밖으로 조금 나가도 괜찮습니다. 좋아하는 색으로 천천히 채워 보세요.") + '</p>';
     return sheet(

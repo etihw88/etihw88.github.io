@@ -10,7 +10,8 @@
     license: null,
     zoom: null,
     org: "",
-    ws: { theme: "market", level: "gentle", title: "", custom: false, words: "", showKey: false, seed: null, data: null, error: "" },
+    field: "all",
+    ws: { theme: "market", who: "all", level: "gentle", title: "", custom: false, words: "", showKey: false, seed: null, data: null, error: "" },
     num: { kind: "sequence", mode: "ten", level: "gentle", showKey: false, seed: null, data: null },
     cards: { theme: "childhood", layout: "four", seed: null, data: null },
     care: { kind: "daily", data: SP.blankCare() },
@@ -22,7 +23,7 @@
   /* ---------------- 저장 · 상태 ---------------- */
   function save() {
     try {
-      localStorage.setItem("seniorprint.prefs", JSON.stringify({ tool: state.tool, paper: state.paper, org: state.org }));
+      localStorage.setItem("seniorprint.prefs", JSON.stringify({ tool: state.tool, paper: state.paper, org: state.org, field: state.field, who: state.ws.who, theme: state.ws.theme }));
     } catch (e) {}
   }
   function loadPrefs() {
@@ -31,6 +32,9 @@
       if (p.tool) state.tool = p.tool;
       if (p.paper) state.paper = p.paper;
       if (p.org) state.org = p.org;
+      if (p.field) state.field = p.field;
+      if (p.who) state.ws.who = p.who;
+      if (p.theme && SP.THEMES[p.theme]) state.ws.theme = p.theme;
     } catch (e) {}
   }
 
@@ -164,6 +168,7 @@
 
   function sheetsForTool() {
     var o = pageOpts();
+    SP.currentTool = state.tool;
     if (state.tool === "wordsearch") {
       var p = state.ws.data;
       if (!p) return [];
@@ -237,11 +242,27 @@
   function controlsWordSearch() {
     var theme = SP.THEMES[state.ws.theme] || SP.THEMES.market;
     var chips = theme.words.slice(0, 8).map(function (w) { return '<span class="chip chip-preview">' + SP.esc(w) + "</span>"; }).join("");
+    var who = state.ws.who || "all";
+    function option(t) {
+      return '<option value="' + t.key + '"' + (t.key === state.ws.theme ? " selected" : "") + ">" + SP.esc(t.label) + " — " + SP.esc(t.note) + "</option>";
+    }
+    var months = SP.themeList.filter(function (t) { return t.month; });
+    var male = SP.themeList.filter(function (t) { return t.who === "male"; });
+    var female = SP.themeList.filter(function (t) { return t.who === "female"; });
+    var common = SP.themeList.filter(function (t) { return !t.month && t.who === "all"; });
+    var groups = '<optgroup label="1~12월 · 절기">' + months.map(option).join("") + "</optgroup>";
+    if (who !== "female") groups += '<optgroup label="남성 어르신">' + male.map(option).join("") + "</optgroup>";
+    if (who !== "male") groups += '<optgroup label="여성 어르신">' + female.map(option).join("") + "</optgroup>";
+    groups += '<optgroup label="생활 · 계절">' + common.map(option).join("") + "</optgroup>";
     return "" +
-      '<div class="group"><p class="group-label">테마 <span class="hint">' + SP.themeList.length + "가지</span></p>" +
-      '<label class="field"><select id="wsTheme">' + SP.themeList.map(function (t) {
-        return '<option value="' + t.key + '"' + (t.key === state.ws.theme ? " selected" : "") + ">" + SP.esc(t.label) + " — " + SP.esc(t.note) + "</option>";
-      }).join("") + "</select></label>" +
+      '<div class="group"><p class="group-label">누구와 함께 <span class="hint">테마 고르기</span></p>' +
+      seg([
+        { value: "all", label: "함께", sub: "전체" },
+        { value: "male", label: "남성", sub: "낚시·바둑" },
+        { value: "female", label: "여성", sub: "김장·바느질" }
+      ], who, "wsWho") + "</div>" +
+      '<div class="group"><p class="group-label">테마 <span class="hint">' + SP.themeList.length + "가지 · 이달의 절기 " + (new Date().getMonth() + 1) + "월</span></p>" +
+      '<label class="field"><select id="wsTheme">' + groups + "</select></label>" +
       (state.ws.custom ? "" : '<div class="chips" style="margin-top:2px">' + chips + '<span class="chip chip-preview">+' + Math.max(0, theme.words.length - 8) + "</span></div>") +
       "</div>" +
 
@@ -338,25 +359,26 @@
   function controlsColoring() {
     var active = SP.COLORING[state.color.key] || SP.COLORING.lotus;
     function grid(groupKey) {
-      return SP.coloringList.filter(function (c) { return (c.group || "classic") === groupKey; }).map(function (c) {
+      return SP.coloringList.filter(function (c) { return (c.group || "female") === groupKey; }).map(function (c) {
         var full = SP.COLORING[c.key];
         var locked = !full.free && !isPro();
         return '<button type="button" class="color-choice' + (c.key === active.key ? " is-active" : "") + '" data-color="' + c.key + '"' +
           (locked ? ' data-locked="1"' : "") + '>' +
+          '<img class="cc-thumb" src="' + SP.esc(full.img) + '" alt="" loading="lazy">' +
           '<span class="cc-name">' + SP.esc(c.label) + '</span>' +
           '<span class="cc-note">' + SP.esc(c.note) + (locked ? " · 정식판" : "") + '</span>' +
           '</button>';
       }).join("");
     }
     return "" +
-      '<div class="group"><p class="group-label">풍경과 꽃 <span class="hint">8가지 · 굵은 선</span></p>' +
-      '<div class="color-grid">' + grid("classic") + '</div></div>' +
-      '<div class="group"><p class="group-label">건강 관리 <span class="hint">4가지 · 매일의 습관</span></p>' +
-      '<div class="color-grid">' + grid("health") + '</div></div>' +
+      (SP.COLOR_GROUPS || []).map(function (g) {
+        return '<div class="group"><p class="group-label">' + SP.esc(g.label) + ' <span class="hint">' + SP.esc(g.note) + '</span></p>' +
+          '<div class="color-grid">' + grid(g.key) + '</div></div>';
+      }).join("") +
       '<div class="group"><p class="group-label">이 도안</p>' +
       '<p class="color-tip-line">' + SP.esc(active.tip || "") + '</p>' +
       (active.phrase ? '<p class="color-tip-line" style="margin-top:6px;color:var(--accent);font-weight:700">' + SP.esc(active.phrase) + '</p>' : "") + '</div>' +
-      '<p class="inline-note">' + SP.icon("info") + "무료 체험판은 풍경과 꽃 세 가지 도안만 열려 있습니다. 정식판에서 열두 가지 모두 ‘체험판’ 표시 없이 인쇄됩니다." +
+      '<p class="inline-note">' + SP.icon("info") + "무료 체험판은 연꽃·국화·튤립 세 가지가 열려 있습니다. 정식판에서는 열여섯 가지 모두 ‘체험판’ 표시 없이 인쇄됩니다." +
       " 기관명을 넣으면 색칠 도안 아래에도 함께 인쇄됩니다.</p>";
   }
 
@@ -418,15 +440,29 @@
       '<p class="inline-note">' + SP.icon("info") + "몰입보다 ‘길을 찾는 즐거움’에 맞춰 칸을 크게 잡았습니다. 도중에 막히면 한 걸음 돌아 나오세요.</p>";
   }
 
+  function controlsField() {
+    return '<div class="group field-group"><p class="group-label">현장 맞춤 <span class="hint">인쇄물 아래에 붙습니다</span></p>' +
+      seg([
+        { value: "all", label: "기본", sub: "이름·날짜" },
+        { value: "home", label: "재가복지", sub: "1:1 · 30분" },
+        { value: "group", label: "주간보호", sub: "집단 진행" }
+      ], state.field, "fieldMode") +
+      '<p class="inline-note">' + SP.icon("info") +
+      (state.field === "home" ? "방문요양 현장용 — 활동지 아래에 30분 진행 순서와 관찰 메모 한 줄이 붙습니다."
+        : state.field === "group" ? "주간보호·요양원용 — 활동지 아래에 집단 진행 순서와 강사 팁이 붙습니다."
+        : "기관에 맞춰 고르면 활동지 아래에 현장용 칸이 함께 인쇄됩니다.") + "</p></div>";
+  }
+
   function renderControls() {
     var host = $("#controls");
-    host.innerHTML = state.tool === "wordsearch" ? controlsWordSearch()
+    host.innerHTML = controlsField() +
+      (state.tool === "wordsearch" ? controlsWordSearch()
       : state.tool === "numbers" ? controlsNumbers()
       : state.tool === "cards" ? controlsCards()
       : state.tool === "coloring" ? controlsColoring()
       : state.tool === "proverb" ? controlsProverb()
       : state.tool === "maze" ? controlsMaze()
-      : controlsCare();
+      : controlsCare());
     bindControls();
   }
 
@@ -473,6 +509,23 @@
         if (!b) return;
         if (b.dataset.locked) { openLicense(); return; }
         var name = el.dataset.seg, val = b.dataset.value;
+        if (name === "fieldMode") {
+          state.field = val;
+          SP.fieldMode = val;
+          save();
+          renderControls(); renderSheets();
+        }
+        if (name === "wsWho") {
+          state.ws.who = val;
+          var tl = SP.themeList.filter(function (t) { return !val || val === "all" || t.who === "all" || t.who === val; });
+          if (tl.length && !tl.some(function (t) { return t.key === state.ws.theme; })) {
+            state.ws.theme = tl[0].key;
+            state.ws.seed = SP.newSeed();
+            buildWordSearch();
+          }
+          save();
+          renderControls(); renderSheets();
+        }
         if (name === "wsLevel") {
           state.ws.level = val; state.ws.seed = SP.newSeed();
           buildWordSearch(); renderControls(); renderSheets();
@@ -777,7 +830,12 @@
   /* ---------------- 시작 ---------------- */
   function boot() {
     loadPrefs();
+    if (!localStorage.getItem("seniorprint.prefs")) {
+      /* 처음 온 분께는 이번 달 절기 낱말로 시작합니다. */
+      state.ws.theme = SP.monthKey(new Date().getMonth() + 1);
+    }
     SP.orgName = state.org || "";
+    SP.fieldMode = state.field || "all";
     bindLicense();
     applyLicense();
     SP.$$("[data-paper]").forEach(function (b) {
