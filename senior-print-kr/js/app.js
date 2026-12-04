@@ -695,6 +695,11 @@
       var cur = SP.COLORING[state.color.key];
       if (cur && !cur.free) state.color.key = "lotus";
     }
+    /* 기관명 인쇄는 정식판에서만 */
+    SP.orgName = state.pro ? (state.org || "") : "";
+    /* 체험판으로 돌아가면 열려 있던 문제도 체험 범위로 다시 만듭니다. */
+    if (state.proverb.data) buildProverb();
+    if (state.maze.data) buildMaze();
     renderSheets(false);
   }
 
@@ -782,7 +787,7 @@
       orgInput.value = state.org || "";
       orgInput.addEventListener("input", SP.debounce(function () {
         state.org = orgInput.value.trim();
-        SP.orgName = state.org;
+        SP.orgName = isPro() ? state.org : "";
         save();
         renderSheets(false);
       }, 200));
