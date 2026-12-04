@@ -68,7 +68,10 @@
 
   function shell(o, body, cls) {
     var mark = o.pro ? "" : '<div class="sheet-watermark" aria-hidden="true"><span>체험판</span></div>';
-    return sheet(mark + head(o.tag) + title(o) + '<div class="sh-body">' + body + "</div>" + fieldBlock(o) + foot(o), cls);
+    var fb = fieldBlock(o);
+    var extra = fb ? " has-field" : "";
+    return sheet(mark + head(o.tag) + title(o) + '<div class="sh-body">' + body + "</div>" + fb + foot(o),
+      (cls || "") + extra);
   }
 
   /* ------------------------------------------------------------------ */

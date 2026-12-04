@@ -520,3 +520,10 @@ body[data-paper="letter"] .sheet { --fit: .952; padding: 10mm 12mm 8mm; }
 @media print {
   .color-art img.color-img { break-inside: avoid; }
 }
+
+/* 현장 맞춤 칸이 붙은 장은 내용을 조금 줄여 한 장에 담습니다 */
+.sheet.has-field { --fit: .90; }
+body[data-paper="letter"] .sheet.has-field { --fit: .86; }
+.sheet.has-field .field-block { margin-top: 2.2mm; padding: 2.2mm 3mm 2.4mm; }
+.sheet.has-field .sh-body { padding-top: 3mm; }
+.sheet.has-field .ws-tip { font-size: 11pt; }
