@@ -50,6 +50,7 @@
   function fieldBlock(o) {
     var mode = SP.fieldMode || "all";
     var tool = o.tool || SP.currentTool || "wordsearch";
+    if (tool === "care") return "";   /* 기록지 자체에 관찰 메모 칸이 있습니다 */
     if (mode === "all") return "";
     if (mode === "home") {
       return '<div class="field-block home">' +
