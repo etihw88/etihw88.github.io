@@ -535,7 +535,8 @@ body[data-paper="letter"] .sheet.has-field { --fit: .86; }
 .sheet.care-sheet .meal-box .mb-line { height: 5.2mm; }
 .sheet.care-sheet .notes-lines { gap: 2.4mm; }
 .sheet.care-sheet .notes-lines div { min-height: 5mm; }
-.sheet.care-sheet .mood { font-size: 10.4pt; padding: 1mm 2.6mm 1mm 1.4mm; }
+.sheet.care-sheet .mood { font-size: 10.2pt; padding: .8mm 2.2mm .8mm 1.2mm; }
+.sheet.care-sheet .mood-row { gap: 2mm; }
 .sheet.care-sheet .cup { height: 6.2mm; }
 .sheet.care-sheet .care-tip { font-size: 9pt; margin-top: 2mm; }
 .sheet.care-sheet .sh-title h1 { font-size: calc(26pt * var(--fit, 1)); }

@@ -448,7 +448,8 @@
         { value: "group", label: "주간보호", sub: "집단 진행" }
       ], state.field, "fieldMode") +
       '<p class="inline-note">' + SP.icon("info") +
-      (state.field === "home" ? "방문요양 현장용 — 활동지 아래에 30분 진행 순서와 관찰 메모 한 줄이 붙습니다."
+      (state.tool === "care" ? "기록지에는 관찰 메모와 특이사항 칸이 이미 있어, 현장 칸은 붙지 않습니다."
+        : state.field === "home" ? "방문요양 현장용 — 활동지 아래에 30분 진행 순서와 관찰 메모 한 줄이 붙습니다."
         : state.field === "group" ? "주간보호·요양원용 — 활동지 아래에 집단 진행 순서와 강사 팁이 붙습니다."
         : "기관에 맞춰 고르면 활동지 아래에 현장용 칸이 함께 인쇄됩니다.") + "</p></div>";
   }
