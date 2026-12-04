@@ -405,14 +405,14 @@ body[data-paper="letter"] .sheet { --fit: .952; padding: 10mm 12mm 8mm; }
 .pro-list.mid .pro-line { font-size: calc(17pt * var(--fit, 1)); }
 .pro-list.dense .pro-line { font-size: calc(14.6pt * var(--fit, 1)); }
 .pro-front { white-space: nowrap; }
-.pro-gap { width: 3.4mm; height: 1px; }
+.pro-gap { width: 3.4mm; height: 1px; flex: none; }
 .pro-box {
-  width: calc(8.6mm * var(--fit, 1)); height: calc(10mm * var(--fit, 1));
+  width: calc(9.2mm * var(--fit, 1)); height: calc(10.6mm * var(--fit, 1));
   border: .7pt solid #C9C2B2; border-radius: 1.2mm; background: #fff;
-  display: inline-block; vertical-align: middle;
+  display: inline-block; vertical-align: middle; flex: none;
 }
-.pro-list.mid .pro-box { width: calc(7.6mm * var(--fit, 1)); height: calc(9mm * var(--fit, 1)); }
-.pro-list.dense .pro-box { width: calc(6.4mm * var(--fit, 1)); height: calc(7.8mm * var(--fit, 1)); }
+.pro-list.mid .pro-box { width: calc(8.2mm * var(--fit, 1)); height: calc(9.6mm * var(--fit, 1)); }
+.pro-list.dense .pro-box { width: calc(7.4mm * var(--fit, 1)); height: calc(8.8mm * var(--fit, 1)); }
 .pro-box.filled {
   background: #F8EFE8; border-color: #D9B9A5; color: #7A4A32;
   font-size: calc(15pt * var(--fit, 1)); display: inline-grid; place-items: center;
