@@ -12,8 +12,9 @@
   }
 
   function head(tag) {
+    var org = SP.orgName ? '<span class="sh-org">' + SP.esc(SP.orgName) + "</span>" : "";
     return '<header class="sh-head"><span class="sh-brand">' + LOGO + "슬기로운 인지공방</span>" +
-      '<span class="sh-tag">' + SP.esc(tag || "큰 글씨 인지활동지") + "</span></header>";
+      '<span class="sh-titles"><span class="sh-tag">' + SP.esc(tag || "큰 글씨 인지활동지") + "</span>" + org + "</span></header>";
   }
 
   function title(o) {
@@ -404,6 +405,145 @@
   };
 
   /* ------------------------------------------------------------------ */
+  /* ⑤ 속담 · 문해                                                       */
+  /* ------------------------------------------------------------------ */
+  function proBoxes(answer, filled) {
+    var words = String(answer).split(/\s+/).filter(Boolean);
+    var html = "";
+    words.forEach(function (w, wi) {
+      if (wi) html += '<span class="pro-gap"></span>';
+      w.split("").forEach(function (ch) {
+        html += filled
+          ? '<span class="pro-box filled">' + SP.esc(ch) + "</span>"
+          : '<span class="pro-box"></span>';
+      });
+    });
+    return html;
+  }
+
+  function proItem(it, key) {
+    return '<div class="pro-item">' +
+      '<span class="pro-num">' + it.index + '</span>' +
+      '<div><p class="pro-line"><span class="pro-front">' + SP.esc(it.front) + '</span>' + proBoxes(it.answer, key) + "</p>" +
+      '<p class="pro-hint">' + (key ? "답 · " : "뜻 · ") + SP.esc(it.mean) + "</p></div></div>";
+  }
+
+  function proMatch(d, key) {
+    var left = d.items.map(function (it) {
+      return '<div class="pro-mitem"><span class="pro-mtag">' + SP.esc(it.leftTag) + "</span><span>" + SP.esc(it.front) + "</span></div>";
+    }).join("");
+    var right = d.right.map(function (r) {
+      return '<div class="pro-mitem"><span class="pro-mtag">' + SP.esc(r.tag) + "</span><span>" + SP.esc(r.answer) +
+        (key ? ' <em class="pro-mkey">' + SP.esc((d.items[r.index - 1] || {}).leftTag || "") + "</em>" : "") + "</span></div>";
+    }).join("");
+    return '<div class="pro-match"><div class="pro-col">' + left + '</div><div class="pro-col">' + right + "</div></div>";
+  }
+
+  SP.renderProverb = function (d, o) {
+    o = o || {};
+    var key = !!o.key;
+    var dense = d.items.length > 8 ? " dense" : d.items.length > 6 ? " mid" : "";
+    var body = d.mode === "match"
+      ? proMatch(d, key) + '<p class="pro-note">' + (key
+        ? "줄로 이은 짝을 적어 두었습니다. 어르신께는 ‘같이 찾아보자’ 하시는 편이 좋습니다."
+        : "왼쪽과 오른쪽에서 이어지는 짝을 찾아 줄을 그어 보세요. 한 번에 다 못 찾아도 괜찮습니다.") + "</p>"
+      : '<div class="pro-list' + dense + '">' + d.items.map(function (it) { return proItem(it, key); }).join("") + "</div>" +
+        '<p class="pro-note">' + (key
+          ? "상자에 들어갈 말을 적어 두었습니다. 정답은 확인용으로만 보세요."
+          : "뜻을 먼저 소리 내어 읽어 드리고, 생각날 때까지 기다려 주세요. 틀려도 괜찮습니다.") + "</p>";
+
+    return shell({
+      tag: key ? "속담 · 문해 정답지" : "속담 · 문해 · 큰 글씨",
+      kicker: key ? "정답지" : d.kicker,
+      title: d.title,
+      lede: key
+        ? "정답은 확인용입니다. 어르신께는 ‘같이 맞춰 보자’ 하시는 편이 좋습니다."
+        : (d.mode === "match"
+          ? "앞부분과 뒷부분을 줄로 이어 보세요. 소리 내어 읽으면 답이 저절로 떠오릅니다."
+          : "뒤에 올 말이 상자로 비어 있습니다. 뜻을 읽고 한 칸에 한 글자씩 적어 보세요."),
+      meta: [d.themeNote, d.levelLabel, d.items.length + "문제"],
+      nameLine: !key, footNote: "이 장은 보호자·강사가 보관하세요.",
+      page: o.page, pro: o.pro
+    }, body);
+  };
+
+  SP.renderProverbKey = function (d, o) {
+    o = o || {};
+    return SP.renderProverb(d, { key: true, page: o.page, pro: o.pro });
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* ⑥ 미로 찾기                                                         */
+  /* ------------------------------------------------------------------ */
+  function mazePath(m, key) {
+    var n = m.size;
+    var w = m.wall / m.cellMm;
+    var lines = [];
+    for (var r = 0; r <= n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (r === 0 && c === 0) continue;
+        if (r === n && c === n - 1) continue;
+        var openH = (r > 0 && r < n) ? m.openS[r - 1][c] : false;
+        if (!openH) lines.push("M " + c + " " + r + " H " + (c + 1));
+      }
+    }
+    for (var c2 = 0; c2 <= n; c2++) {
+      for (var r2 = 0; r2 < n; r2++) {
+        var openV = (c2 > 0 && c2 < n) ? m.openE[r2][c2 - 1] : false;
+        if (!openV) lines.push("M " + c2 + " " + r2 + " V " + (r2 + 1));
+      }
+    }
+    var out = '<path d="' + lines.join(" ") + '" fill="none" stroke="#16211C" stroke-width="' + w.toFixed(3) +
+      '" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (key && m.path && m.path.length) {
+      var d2 = m.path.map(function (p, i) { return (i ? "L " : "M ") + (p.c + 0.5) + " " + (p.r + 0.5); }).join(" ");
+      out += '<path d="' + d2 + '" fill="none" stroke="#9C5439" stroke-width="' + (w * 0.5).toFixed(3) +
+        '" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>';
+      out += '<circle cx="0.5" cy="0.5" r="' + (w * 0.8).toFixed(3) + '" fill="#9C5439"/>';
+      out += '<circle cx="' + (n - 0.5) + '" cy="' + (n - 0.5) + '" r="' + (w * 0.8).toFixed(3) + '" fill="#9C5439"/>';
+    }
+    return '<svg class="maze-svg" viewBox="0 0 ' + n + " " + n + '" role="img" aria-label="미로 활동지">' + out + "</svg>";
+  }
+
+  function mazeLegend(m) {
+    var t = SP.MAZE_THEMES[m.theme] || SP.MAZE_THEMES.market;
+    return '<div class="maze-legend">' +
+      '<span class="mz"><svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.from.icon] + "</svg><b>출발</b>" + SP.esc(t.from.label) + "</span>" +
+      '<span class="mz to"><b>도착</b>' + SP.esc(t.to.label) + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SP.MAZE_ICONS[t.to.icon] + "</svg></span></div>";
+  }
+
+  SP.renderMaze = function (m, o) {
+    o = o || {};
+    var key = !!o.key;
+    var body = '<div class="maze-wrap" style="--maze-w:' + (m.cellMm * m.size) + 'mm">' +
+      mazeLegend(m) + mazePath(m, key) +
+      '<p class="ws-caption">' + SP.esc(m.levelLabel + " · " + m.size + " × " + m.size + " · 문제 " + m.seed) + "</p>" +
+      '</div>' +
+      '<div class="ws-tip"><strong>' + (key ? "정답 길" : "이렇게 해 보세요") + ':</strong> ' +
+      (key
+        ? "굵은 갈색 선이 지나갈 길입니다. 길이 여러 갈래로 트여 있어도 이 길로 이어집니다."
+        : "연필을 종이에 가볍게 대고, 막히면 한 걸음 돌아 나오세요. 한 번에 다 가지 못해도 괜찮습니다.") +
+      "</div>";
+
+    return shell({
+      tag: key ? "미로 정답지" : "미로 찾기 · 큰 칸",
+      kicker: key ? "정답지 · " + m.levelLabel : "길 찾기 · 시지각",
+      title: m.title,
+      lede: key
+        ? "출발에서 도착까지 이어지는 길을 그어 두었습니다."
+        : "굵은 선 사이로 길을 따라 걸어 보세요. 가지가 많아도 도착까지 이어지는 길은 한 곳입니다.",
+      meta: [m.levelNote, (SP.MAZE_THEMES[m.theme] || {}).from ? (SP.MAZE_THEMES[m.theme].from.label + " → " + SP.MAZE_THEMES[m.theme].to.label) : ""],
+      nameLine: !key, footNote: "이 장은 보호자·강사가 보관하세요.",
+      page: o.page, pro: o.pro
+    }, body);
+  };
+
+  SP.renderMazeKey = function (m, o) {
+    o = o || {};
+    return SP.renderMaze(m, { key: true, page: o.page, pro: o.pro });
+  };
+
+  /* ------------------------------------------------------------------ */
   /* ⑤ 색칠 도안                                                         */
   /* ------------------------------------------------------------------ */
   SP.renderColoring = function (c, o) {
@@ -418,6 +558,7 @@
       '<span class="cf"><span class="lab">오늘의 기분 한 줄</span><span class="line"></span></span>' +
       '</div>';
     var body = '<div class="color-art">' + c.svg + '</div>' +
+      (c.phrase ? '<p class="color-phrase">' + SP.esc(c.phrase) + "</p>" : "") +
       '<p class="color-tip">' + SP.esc(c.tip || "선 밖으로 조금 나가도 괜찮습니다. 좋아하는 색으로 천천히 채워 보세요.") + '</p>';
     return sheet(
       mark +
@@ -425,8 +566,10 @@
       title({
         kicker: "색칠 도안 · " + c.note,
         title: c.label,
-        lede: "굵은 선 안을 좋아하는 색으로 채워 보세요. 손이 가는 대로, 마음이 가는 대로 칠하시면 됩니다.",
-        meta: [SP.coloringList.length + "가지 도안", "A4 한 장"]
+        lede: c.group === "health"
+          ? "오늘도 챙길 건강 습관을 그림으로 만나 봅니다. 좋아하는 색으로 천천히 채우시면 됩니다."
+          : "굵은 선 안을 좋아하는 색으로 채워 보세요. 손이 가는 대로, 마음이 가는 대로 칠하시면 됩니다.",
+        meta: [(c.group === "health" ? "건강 관리 도안" : "풍경과 꽃 도안"), "A4 한 장"]
       }) +
       '<div class="sh-body color-body">' + body + '</div>' +
       fields +

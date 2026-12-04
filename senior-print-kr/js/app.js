@@ -9,17 +9,20 @@
     pro: false,
     license: null,
     zoom: null,
+    org: "",
     ws: { theme: "market", level: "gentle", title: "", custom: false, words: "", showKey: false, seed: null, data: null, error: "" },
     num: { kind: "sequence", mode: "ten", level: "gentle", showKey: false, seed: null, data: null },
     cards: { theme: "childhood", layout: "four", seed: null, data: null },
     care: { kind: "daily", data: SP.blankCare() },
-    color: { key: "lotus" }
+    color: { key: "lotus" },
+    proverb: { theme: "sokdam", mode: "fill", level: "gentle", showKey: false, seed: null, data: null },
+    maze: { level: "gentle", theme: "market", showKey: false, seed: null, data: null }
   };
 
   /* ---------------- 저장 · 상태 ---------------- */
   function save() {
     try {
-      localStorage.setItem("seniorprint.prefs", JSON.stringify({ tool: state.tool, paper: state.paper }));
+      localStorage.setItem("seniorprint.prefs", JSON.stringify({ tool: state.tool, paper: state.paper, org: state.org }));
     } catch (e) {}
   }
   function loadPrefs() {
@@ -27,6 +30,7 @@
       var p = JSON.parse(localStorage.getItem("seniorprint.prefs") || "{}");
       if (p.tool) state.tool = p.tool;
       if (p.paper) state.paper = p.paper;
+      if (p.org) state.org = p.org;
     } catch (e) {}
   }
 
@@ -122,6 +126,39 @@
     return d;
   }
 
+  /* ---------------- 속담 · 문해 만들기 ---------------- */
+  function buildProverb() {
+    var theme = state.proverb.theme, mode = state.proverb.mode, level = state.proverb.level;
+    if (!isPro()) { theme = "sokdam"; mode = "fill"; level = "gentle"; }
+    var seed = state.proverb.seed || SP.newSeed();
+    state.proverb.seed = seed;
+    var d = SP.buildProverb({ seed: seed, theme: theme, mode: mode, level: level });
+    var problems = SP.verifyProverb(d);
+    if (problems.length) {
+      SP.toast("활동지를 만들지 못했습니다. 다시 만들어 주세요.");
+      return state.proverb.data;
+    }
+    d.org = state.org;
+    state.proverb.data = d;
+    return d;
+  }
+
+  /* ---------------- 미로 만들기 ---------------- */
+  function buildMaze() {
+    var level = state.maze.level;
+    if (!isPro() && level !== "gentle") level = "gentle";
+    var seed = state.maze.seed || SP.newSeed();
+    state.maze.seed = seed;
+    var m = SP.buildMaze({ seed: seed, level: level, theme: state.maze.theme });
+    var problems = SP.verifyMaze(m);
+    if (problems.length) {
+      SP.toast("미로를 만들지 못했습니다. 다시 만들어 주세요.");
+      return state.maze.data;
+    }
+    state.maze.data = m;
+    return m;
+  }
+
   /* ---------------- 미리보기 ---------------- */
   function pageOpts() { return { pro: isPro() }; }
 
@@ -156,6 +193,18 @@
       var c = SP.COLORING[state.color.key] || SP.COLORING.lotus;
       if (!c.free && !isPro()) c = SP.COLORING.lotus;
       return [SP.renderColoring(c, o)];
+    }
+    if (state.tool === "proverb") {
+      if (!state.proverb.data) return [];
+      var out3 = [SP.renderProverb(state.proverb.data, o)];
+      if (state.proverb.showKey) out3.push(SP.renderProverbKey(state.proverb.data, o));
+      return out3;
+    }
+    if (state.tool === "maze") {
+      if (!state.maze.data) return [];
+      var out4 = [SP.renderMaze(state.maze.data, o)];
+      if (state.maze.showKey) out4.push(SP.renderMazeKey(state.maze.data, o));
+      return out4;
     }
     var careData = state.care.data;
     return [state.care.kind === "weekly" ? SP.renderCareWeekly(careData, o) : SP.renderCareDaily(careData, o)];
@@ -288,19 +337,79 @@
 
   function controlsColoring() {
     var active = SP.COLORING[state.color.key] || SP.COLORING.lotus;
-    return "" +
-      '<div class="group"><p class="group-label">도안 <span class="hint">' + SP.coloringList.length + '가지 · 굵은 선</span></p>' +
-      '<div class="color-grid">' + SP.coloringList.map(function (c) {
-        var locked = !c.free && !isPro();
+    function grid(groupKey) {
+      return SP.coloringList.filter(function (c) { return (c.group || "classic") === groupKey; }).map(function (c) {
+        var full = SP.COLORING[c.key];
+        var locked = !full.free && !isPro();
         return '<button type="button" class="color-choice' + (c.key === active.key ? " is-active" : "") + '" data-color="' + c.key + '"' +
           (locked ? ' data-locked="1"' : "") + '>' +
           '<span class="cc-name">' + SP.esc(c.label) + '</span>' +
           '<span class="cc-note">' + SP.esc(c.note) + (locked ? " · 정식판" : "") + '</span>' +
           '</button>';
-      }).join("") + '</div></div>' +
+      }).join("");
+    }
+    return "" +
+      '<div class="group"><p class="group-label">풍경과 꽃 <span class="hint">8가지 · 굵은 선</span></p>' +
+      '<div class="color-grid">' + grid("classic") + '</div></div>' +
+      '<div class="group"><p class="group-label">건강 관리 <span class="hint">4가지 · 매일의 습관</span></p>' +
+      '<div class="color-grid">' + grid("health") + '</div></div>' +
       '<div class="group"><p class="group-label">이 도안</p>' +
-      '<p class="color-tip-line">' + SP.esc(active.tip || "") + '</p></div>' +
-      '<p class="inline-note">' + SP.icon("info") + "무료 체험판은 세 가지 도안이 열려 있습니다. 정식판에서 여덟 가지 모두 ‘체험판’ 표시 없이 인쇄됩니다.</p>";
+      '<p class="color-tip-line">' + SP.esc(active.tip || "") + '</p>' +
+      (active.phrase ? '<p class="color-tip-line" style="margin-top:6px;color:var(--accent);font-weight:700">' + SP.esc(active.phrase) + '</p>' : "") + '</div>' +
+      '<p class="inline-note">' + SP.icon("info") + "무료 체험판은 풍경과 꽃 세 가지 도안만 열려 있습니다. 정식판에서 열두 가지 모두 ‘체험판’ 표시 없이 인쇄됩니다." +
+      " 기관명을 넣으면 색칠 도안 아래에도 함께 인쇄됩니다.</p>";
+  }
+
+  function controlsProverb() {
+    var theme = SP.PROVERB_THEMES[state.proverb.theme] || SP.PROVERB_THEMES.sokdam;
+    var sample = theme.items.slice(0, 6).map(function (it) { return '<span class="chip chip-preview">' + SP.esc(it.a) + " …</span>"; }).join("");
+    return "" +
+      '<div class="group"><p class="group-label">테마 <span class="hint">' + SP.proverbThemeList.length + "가지</span></p>" +
+      '<label class="field"><select id="proTheme"' + (isPro() ? "" : " disabled") + ">" + SP.proverbThemeList.map(function (t) {
+        return '<option value="' + t.key + '"' + (t.key === state.proverb.theme ? " selected" : "") + ">" + SP.esc(t.label) + " — " + SP.esc(t.note) + "</option>";
+      }).join("") + "</select></label>" +
+      (isPro() ? '<div class="chips" style="margin-top:2px">' + sample + "</div>"
+        : '<p class="inline-note" style="margin-top:-4px">' + SP.icon("info") + "체험판은 생활 속담 한 가지만 열립니다. 사자성어·우리말 표현은 정식판입니다.</p>") + "</div>" +
+
+      '<div class="group"><p class="group-label">문제 종류</p>' +
+      seg([
+        { value: "fill", label: "빈칸 채우기", sub: "상자에 한 글자씩" },
+        { value: "match", label: "앞뒤 잇기", sub: "줄로 이어 붙이기", locked: true }
+      ], state.proverb.mode, "proMode") + "</div>" +
+
+      '<div class="group"><p class="group-label">난이도 <span class="hint">문제 수</span></p>' +
+      seg([
+        { value: "gentle", label: "쉬움", sub: "6문제" },
+        { value: "standard", label: "보통", sub: "8문제", locked: true },
+        { value: "challenge", label: "도전", sub: "10문제", locked: true }
+      ], state.proverb.level, "proLevel") + "</div>" +
+
+      '<div class="action-row"><button type="button" class="btn btn-primary btn-generate" id="proNew">' + SP.icon("spark") + "새 문제 만들기</button>" +
+      '<button type="button" class="btn btn-icon" id="proAgain" title="같은 설정으로 다른 문제">' + SP.icon("refresh") + "</button></div>" +
+      '<button type="button" class="answer-toggle ' + (state.proverb.showKey ? "is-on" : "") + '" id="proKey">정답지 함께 인쇄' + (isPro() ? "" : " · 정식판") + '<span class="switch"></span></button>' +
+      '<p class="inline-note">' + SP.icon("info") + "뜻을 먼저 읽어 드리고, 생각날 때까지 기다려 주세요. 틀려도 괜찮습니다.</p>";
+  }
+
+  function controlsMaze() {
+    var t = SP.MAZE_THEMES[state.maze.theme] || SP.MAZE_THEMES.market;
+    return "" +
+      '<div class="group"><p class="group-label">출발과 도착 <span class="hint">그림 짝</span></p>' +
+      '<label class="field"><select id="mazeTheme">' + SP.mazeThemeList.map(function (mt) {
+        return '<option value="' + mt.key + '"' + (mt.key === state.maze.theme ? " selected" : "") + ">" + SP.esc(mt.label) + "</option>";
+      }).join("") + "</select></label>" +
+      '<div class="maze-chips"><span class="chip chip-preview">' + SP.esc(t.from.label) + ' → ' + SP.esc(t.to.label) + "</span></div></div>" +
+
+      '<div class="group"><p class="group-label">난이도 <span class="hint">칸 수</span></p>' +
+      seg([
+        { value: "gentle", label: "쉬움", sub: "6 × 6" },
+        { value: "standard", label: "보통", sub: "9 × 9", locked: true },
+        { value: "challenge", label: "도전", sub: "12 × 12", locked: true }
+      ], state.maze.level, "mazeLevel") + "</div>" +
+
+      '<div class="action-row"><button type="button" class="btn btn-primary btn-generate" id="mazeNew">' + SP.icon("spark") + "새 미로 만들기</button>" +
+      '<button type="button" class="btn btn-icon" id="mazeAgain" title="다른 미로">' + SP.icon("refresh") + "</button></div>" +
+      '<button type="button" class="answer-toggle ' + (state.maze.showKey ? "is-on" : "") + '" id="mazeKey">정답 길 보기 · 인쇄' + (isPro() ? "" : " · 정식판") + '<span class="switch"></span></button>' +
+      '<p class="inline-note">' + SP.icon("info") + "몰입보다 ‘길을 찾는 즐거움’에 맞춰 칸을 크게 잡았습니다. 도중에 막히면 한 걸음 돌아 나오세요.</p>";
   }
 
   function renderControls() {
@@ -309,6 +418,8 @@
       : state.tool === "numbers" ? controlsNumbers()
       : state.tool === "cards" ? controlsCards()
       : state.tool === "coloring" ? controlsColoring()
+      : state.tool === "proverb" ? controlsProverb()
+      : state.tool === "maze" ? controlsMaze()
       : controlsCare();
     bindControls();
   }
@@ -322,6 +433,8 @@
     if (tool === "wordsearch" && !state.ws.data) buildWordSearch();
     if (tool === "numbers" && !state.num.data) buildNumbers();
     if (tool === "cards" && !state.cards.data) buildCards();
+    if (tool === "proverb" && !state.proverb.data) buildProverb();
+    if (tool === "maze" && !state.maze.data) buildMaze();
     renderSheets();
   }
 
@@ -372,6 +485,18 @@
         }
         if (name === "careKind") {
           state.care.kind = val; renderControls(); renderSheets();
+        }
+        if (name === "proMode") {
+          state.proverb.mode = val; state.proverb.seed = SP.newSeed();
+          buildProverb(); renderControls(); renderSheets();
+        }
+        if (name === "proLevel") {
+          state.proverb.level = val; state.proverb.seed = SP.newSeed();
+          buildProverb(); renderControls(); renderSheets();
+        }
+        if (name === "mazeLevel") {
+          state.maze.level = val; state.maze.seed = SP.newSeed();
+          buildMaze(); renderControls(); renderSheets();
         }
       });
     });
@@ -459,6 +584,50 @@
     var cardNew = $("#cardNew"); if (cardNew) cardNew.addEventListener("click", regenCards);
     var cardAgain = $("#cardAgain"); if (cardAgain) cardAgain.addEventListener("click", regenCards);
 
+    /* 속담 · 문해 */
+    var proTheme = $("#proTheme");
+    if (proTheme) proTheme.addEventListener("change", function () {
+      state.proverb.theme = proTheme.value;
+      state.proverb.seed = SP.newSeed();
+      buildProverb(); renderControls(); renderSheets();
+    });
+    function regenProverb() {
+      state.proverb.seed = SP.newSeed();
+      buildProverb(); renderSheets();
+      SP.toast("새 문제 · " + (state.proverb.data ? state.proverb.data.items.length + "개" : ""));
+    }
+    var proNew = $("#proNew"); if (proNew) proNew.addEventListener("click", regenProverb);
+    var proAgain = $("#proAgain"); if (proAgain) proAgain.addEventListener("click", regenProverb);
+    var proKey = $("#proKey"); if (proKey) proKey.addEventListener("click", function (ev) {
+      if (!isPro()) { requirePro(ev); return; }
+      state.proverb.showKey = !state.proverb.showKey;
+      proKey.classList.toggle("is-on", state.proverb.showKey);
+      renderSheets();
+      if (state.proverb.showKey) SP.toast("정답지를 뒤에 붙였습니다 · 두 장을 함께 인쇄하세요");
+    });
+
+    /* 미로 찾기 */
+    var mazeTheme = $("#mazeTheme");
+    if (mazeTheme) mazeTheme.addEventListener("change", function () {
+      state.maze.theme = mazeTheme.value;
+      state.maze.seed = SP.newSeed();
+      buildMaze(); renderControls(); renderSheets();
+    });
+    function regenMaze() {
+      state.maze.seed = SP.newSeed();
+      buildMaze(); renderSheets();
+      SP.toast("새 미로 · " + (state.maze.data ? state.maze.data.size + " × " + state.maze.data.size : ""));
+    }
+    var mazeNew = $("#mazeNew"); if (mazeNew) mazeNew.addEventListener("click", regenMaze);
+    var mazeAgain = $("#mazeAgain"); if (mazeAgain) mazeAgain.addEventListener("click", regenMaze);
+    var mazeKey = $("#mazeKey"); if (mazeKey) mazeKey.addEventListener("click", function (ev) {
+      if (!isPro()) { requirePro(ev); return; }
+      state.maze.showKey = !state.maze.showKey;
+      mazeKey.classList.toggle("is-on", state.maze.showKey);
+      renderSheets();
+      if (state.maze.showKey) SP.toast("정답 경로를 뒤에 붙였습니다");
+    });
+
     /* 케어 기록지 — 입력하는 대로 종이에 반영 */
     var careName = $("#careName"); if (careName) careName.addEventListener("input", function () { state.care.data.name = careName.value; renderSheets(false); });
     var careDate = $("#careDate"); if (careDate) careDate.addEventListener("change", function () { state.care.data.date = careDate.value; renderSheets(false); });
@@ -517,6 +686,12 @@
       if (state.num.level === "standard") state.num.level = "gentle";
       if (state.cards.layout === "two") state.cards.layout = "four";
       if (state.care.kind === "weekly") state.care.kind = "daily";
+      if (state.proverb.theme !== "sokdam") state.proverb.theme = "sokdam";
+      if (state.proverb.mode !== "fill") state.proverb.mode = "fill";
+      if (state.proverb.level !== "gentle") state.proverb.level = "gentle";
+      state.proverb.showKey = false;
+      if (state.maze.level !== "gentle") state.maze.level = "gentle";
+      state.maze.showKey = false;
       var cur = SP.COLORING[state.color.key];
       if (cur && !cur.free) state.color.key = "lotus";
     }
@@ -591,6 +766,7 @@
   /* ---------------- 시작 ---------------- */
   function boot() {
     loadPrefs();
+    SP.orgName = state.org || "";
     bindLicense();
     applyLicense();
     SP.$$("[data-paper]").forEach(function (b) {
@@ -600,6 +776,17 @@
       b.addEventListener("click", function () { setTool(b.dataset.tool); });
     });
     $("#printTop").addEventListener("click", printNow);
+
+    var orgInput = $("#orgName");
+    if (orgInput) {
+      orgInput.value = state.org || "";
+      orgInput.addEventListener("input", SP.debounce(function () {
+        state.org = orgInput.value.trim();
+        SP.orgName = state.org;
+        save();
+        renderSheets(false);
+      }, 200));
+    }
     $("#zoomIn").addEventListener("click", function () { state.zoom = Math.min(1.4, (state.zoom || 1) + 0.1); applyZoom(); });
     $("#zoomOut").addEventListener("click", function () { state.zoom = Math.max(0.35, (state.zoom || 1) - 0.1); applyZoom(); });
     window.addEventListener("resize", SP.debounce(function () { state.zoom = null; fitZoom(); }, 150));

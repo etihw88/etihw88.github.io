@@ -346,3 +346,21 @@ a { color: inherit; }
 .color-choice[data-locked="1"] { opacity: .66; }
 .color-choice[data-locked="1"] .cc-note { color: var(--gold); }
 .color-tip-line { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+
+/* ---------- 7번째 탭은 한 줄을 다 씁니다 ---------- */
+.tabs .tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ---------- 사용 기관·강사명 ---------- */
+.org-field { display: block; margin-bottom: 11px; }
+.org-field .org-label {
+  display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+  color: var(--faint); margin-bottom: 6px;
+}
+.org-field input {
+  width: 100%; border: 1px solid var(--line-strong); border-radius: 9px;
+  padding: 9px 10px; font-size: 13px; background: #fff; color: var(--ink);
+}
+.org-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(44,95,88,.13); }
+.org-field .org-note { display: block; margin-top: 5px; font-size: 10.5px; line-height: 1.45; color: var(--faint); }
+
+.maze-chips { display: flex; gap: 6px; margin-top: -2px; }

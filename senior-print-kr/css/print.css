@@ -20,7 +20,9 @@
   .sheet.anim, .sheets.anim .sheet { animation: none !important; transform: none !important; opacity: 1 !important; }
   .sheet-watermark span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .ws-cell, .hundred .h-cell, .num-item, .pat-item, .conv-card, .med-table th, .week-table th,
-  .try-this, .key-banner, .sh-watermark, .color-svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .try-this, .key-banner, .sh-watermark, .color-svg,
+  .pro-box, .pro-box.filled, .pro-mkey, .color-phrase, .maze-legend .mz svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pro-line, .pro-hint, .maze-svg { break-inside: avoid; }
   .color-art svg { break-inside: avoid; }
 }
 
