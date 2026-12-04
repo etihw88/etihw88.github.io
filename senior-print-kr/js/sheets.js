@@ -571,7 +571,7 @@
           : "굵은 선 안을 좋아하는 색으로 채워 보세요. 손이 가는 대로, 마음이 가는 대로 칠하시면 됩니다.",
         meta: [(c.group === "health" ? "건강 관리 도안" : "풍경과 꽃 도안"), "A4 한 장"]
       }) +
-      '<div class="sh-body color-body">' + body + '</div>' +
+      '<div class="sh-body color-body' + (c.phrase ? " has-phrase" : "") + '">' + body + '</div>' +
       fields +
       '<footer class="sh-foot color-sheet-foot">' +
       '<span class="foot-pub">슬기로운 시니어 에듀라이프 · 감수 슬기로운 시니어교육협회</span>' +

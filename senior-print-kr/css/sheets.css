@@ -459,3 +459,11 @@ body[data-paper="letter"] .sheet { --fit: .952; padding: 10mm 12mm 8mm; }
   border-top: .5pt solid #D8D0BE; border-bottom: .5pt solid #D8D0BE;
   padding: 2mm 0 2.2mm;
 }
+
+
+/* 건강 관리 색칠 — 큰 문구가 들어가므로 그림과 여백을 조금 줄입니다 */
+.color-body.has-phrase .color-art svg { max-height: calc(154mm * var(--fit, 1)); }
+.color-body.has-phrase .color-phrase { margin-top: 1.6mm; padding: 1.6mm 0 1.8mm; }
+.color-body.has-phrase .color-tip { margin-top: 1.8mm; }
+.color-sheet .color-foot { margin-top: 3mm; }
+.color-sheet .color-foot.moodline { margin-top: 4.4mm; }
